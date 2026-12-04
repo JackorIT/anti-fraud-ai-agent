@@ -1,0 +1,50 @@
+# 一键启动：在项目根目录执行 docker compose up -d --build
+# 需要先在项目根目录创建 .env 文件（参考 .env.example）并填写 DEEPSEEK_API_KEY 和 PGVECTOR_PASSWORD
+# 注意：不要执行 docker compose down -v，-v 会删除数据卷（数据库里的内容会丢失）
+
+services:
+  # 向量数据库：只在 Docker 内部网络可访问，不对外暴露端口
+  pgvector:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: ${PGVECTOR_PASSWORD:?请在 .env 中设置 PGVECTOR_PASSWORD}
+    # 小内存服务器（1GB）下调低数据库内存参数
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50", "-c", "effective_cache_size=128MB"]
+    mem_limit: 200m
+    volumes:
+      - pgvector-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # 后端：不对外暴露端口，只接受 Nginx 转发的请求
+  backend:
+    build: .
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中设置 DEEPSEEK_API_KEY}
+      PGVECTOR_URL: jdbc:postgresql://pgvector:5432/postgres
+      PGVECTOR_USERNAME: postgres
+      PGVECTOR_PASSWORD: ${PGVECTOR_PASSWORD}
+      # JVM 按容器内存上限计算堆大小，避免在 1GB 服务器上被 OOM 杀掉
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m
+    mem_limit: 650m
+    restart: unless-stopped
+
+  # 前端（Nginx）：对外提供访问入口，宿主机 8080 端口
+  frontend:
+    build: ./anti-fraud-ai-agent-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    mem_limit: 50m
+    restart: unless-stopped
+
+volumes:
+  pgvector-data:
