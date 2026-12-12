@@ -1,5 +1,6 @@
 package com.zc.antifraud.config;
 
+import com.zc.antifraud.auth.AuthInterceptor;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,9 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Resource
     private ApiRateLimitInterceptor apiRateLimitInterceptor;
+
+    @Resource
+    private AuthInterceptor authInterceptor;
 
     // 是否开启 AI 接口限流（生产环境在 application-prod.yml 中开启）
     @Value("${app.ratelimit.enabled:false}")
@@ -35,6 +39,9 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 登录鉴权先于限流执行：未登录的请求直接返回 401，不占用限流额度
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/ai/**", "/chat/**", "/auth/me", "/auth/logout");
         if (rateLimitEnabled) {
             // 只对 AI 接口限流（这些接口会消耗大模型额度）
             registry.addInterceptor(apiRateLimitInterceptor).addPathPatterns("/ai/**");

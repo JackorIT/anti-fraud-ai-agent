@@ -52,7 +52,7 @@ flowchart LR
 ### 1. 多轮对话与记忆持久化
 
 - 基于 `MessageWindowChatMemory`（滑动窗口 20 条）+ `MessageChatAdvisor` 实现多轮对话记忆
-- 自实现基于 Kryo 序列化的文件持久化 `ChatMemory`，服务重启后可按会话 ID 恢复上下文
+- 自实现基于 Kryo 序列化的文件持久化 `ChatMemoryRepository`（`FileBasedChatMemoryRepository`），每个会话保存为一个本地文件，服务重启后可按会话 ID 恢复上下文；会话 ID 经过文件名安全处理，防止路径穿越
 - 通过统一的 `ChatModel` 抽象接入大模型，并提供 Mock 模型开关，无 API Key 也可启动演示
 
 ### 2. RAG 知识库问答
@@ -72,6 +72,7 @@ flowchart LR
 - **文档 ETL**：`MarkdownDocumentReader` 读取知识文档，自定义 `TokenTextSplitter` 按分隔线切分、过滤代码块并标注来源元信息
 - **查询重写**：`QueryRewriter` 将口语化提问改写为适合检索的关键词，缓解检索偏移
 - **检索增强**：`QuestionAnswerAdvisor` 将检索结果注入 Prompt；向量库支持 PGvector 与内存向量库切换
+- **向量模型**：通过 `app.embedding` 开关选择。`dashscope` 使用阿里云百炼的向量模型（需配置 `spring.ai.dashscope.api-key`）；默认为 `mock`，使用本地哈希向量兜底。向量模型不可用或维度与向量表不一致时自动回退为哈希向量，保证应用可以启动
 
 ### 3. 工具调用（Tool Calling）
 
@@ -115,7 +116,14 @@ stateDiagram-v2
 
 ### 6. MCP 服务
 
-`image-search-mcp-server` 模块基于 Spring AI MCP 开发图片搜索 MCP Server，支持 Stdio / SSE 双传输模式，可被其他 AI 应用作为工具接入。
+`image-search-mcp-server` 是独立模块，基于 Spring AI MCP 开发图片搜索 MCP Server，支持 Stdio / SSE 双传输模式，可被其他 AI 应用作为工具接入。
+
+```bash
+cd image-search-mcp-server
+# 使用前先在 ImageSearchTool 中填入 Pexels API Key
+mvn spring-boot:run -Dspring-boot.run.profiles=stdio   # Stdio 模式
+mvn spring-boot:run -Dspring-boot.run.profiles=sse     # SSE 模式
+```
 
 ## 生产环境安全加固
 
@@ -152,7 +160,10 @@ flowchart TB
 
 1. 启动一个 PostgreSQL + PGvector 实例（端口 5432），连接信息在 `src/main/resources/application-local.yml` 中配置
 2. 在 `src/main/resources/application-local.yml` 中填写 DeepSeek API Key
-3. 运行启动类 `com.zc.antifraud.AntiFraudAiAgentApplication`，服务地址 `http://localhost:8123/api`
+3. （可选）要使用真实的向量模型，在 `src/main/resources/application-local.yml` 中填写 `spring.ai.dashscope.api-key`，并把 `application.yml` 中的 `app.embedding` 改为 `dashscope`
+4. 运行启动类 `com.zc.antifraud.AntiFraudAiAgentApplication`，服务地址 `http://localhost:8123/api`
+
+对话记忆保存在 `tmp/chat-memory` 目录（已加入 `.gitignore`）。
 
 **前端**
 

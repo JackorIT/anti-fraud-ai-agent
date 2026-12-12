@@ -1,6 +1,7 @@
 package com.zc.antifraud.app;
 
 import com.zc.antifraud.advisor.MyLoggerAdvisor;
+import com.zc.antifraud.chatmemory.FileBasedChatMemoryRepository;
 import com.zc.antifraud.rag.QueryRewriter;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +17,7 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
@@ -42,32 +44,34 @@ public class AntiFraudApp {
             5. 回答简洁专业，避免制造恐慌，强调「不轻信、不转账、不泄露验证码」三不原则。
             """;
 
-    public AntiFraudApp(ChatModel chatModel) {
-        MessageWindowChatMemory chatMemory = MessageWindowChatMemory.builder()
-                .chatMemoryRepository(new InMemoryChatMemoryRepository())
-                .maxMessages(20)
+    public AntiFraudApp(ChatModel chatModel,
+                        @Value("${app.chat-memory.dir:tmp/chat-memory}") String chatMemoryDir) {
+        MessageWindowChatMemory chatMemory = MessageWindowChatMemory.builder()// 创建消息窗口聊天记忆
+                // 基于 Kryo 序列化把会话保存到本地文件，服务重启后可以恢复上下文
+                .chatMemoryRepository(new FileBasedChatMemoryRepository(chatMemoryDir))
+                .maxMessages(20)// 设置最大消息数为 20，滑动窗口20条
                 .build();
         chatClient = ChatClient.builder(chatModel)
-                .defaultSystem(SYSTEM_PROMPT)
-                .defaultAdvisors(
-                        MessageChatMemoryAdvisor.builder(chatMemory).build(),
-                        new MyLoggerAdvisor()
+                .defaultSystem(SYSTEM_PROMPT)//设置默认系统提示
+                .defaultAdvisors(//设置默认顾问
+                        MessageChatMemoryAdvisor.builder(chatMemory).build(),// 消息聊天记忆顾问,Advisor相当于拦截器，把用户的提问请求拦截下来进行相关处理再传给大模型
+                        new MyLoggerAdvisor()// 日志记录器顾问
                 )
                 .build();
     }
-
+    //对话聊天
     public String doChat(String message, String chatId) {
         ChatResponse chatResponse = chatClient
-                .prompt()
-                .user(message)
-                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .call()
-                .chatResponse();
+                .prompt()//重置系统提示
+                .user(message)//设置用户消息
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))//设置会话 ID
+                .call()//执行对话
+                .chatResponse();//获取对话结果
         String content = chatResponse.getResult().getOutput().getText();
         log.info("anti-fraud chat content: {}", content);
         return content;
     }
-
+    //对话聊天流式输出
     public Flux<String> doChatByStream(String message, String chatId) {
         return chatClient
                 .prompt()//重置系统提示
@@ -79,15 +83,15 @@ public class AntiFraudApp {
 
     public record AntiFraudReport(String riskLevel, String fraudType, List<String> suggestions) {
     }
-
+    //对话聊天和报告
     public AntiFraudReport doChatWithReport(String message, String chatId) {
         AntiFraudReport report = chatClient
-                .prompt()
-                .system(SYSTEM_PROMPT + "每次分析后生成结构化反诈风险评估报告，包含风险等级（低/中/高）、诈骗类型和建议列表")
-                .user(message)
-                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .call()
-                .entity(AntiFraudReport.class);
+                .prompt()//重置系统提示
+                .system(SYSTEM_PROMPT + "每次分析后生成结构化反诈风险评估报告，包含风险等级（低/中/高）、诈骗类型和建议列表")// 设置系统提示
+                .user(message)//设置用户消息
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))//设置会话 ID
+                .call()//执行对话
+                .entity(AntiFraudReport.class);//获取结构化反诈风险评估报告
         log.info("antiFraudReport: {}", report);
         return report;
     }
@@ -98,22 +102,22 @@ public class AntiFraudApp {
 
     @Resource
     private QueryRewriter queryRewriter;
-
+    //对话聊天和rag
     public String doChatWithRag(String message, String chatId) {
         String rewrittenMessage = queryRewriter.doQueryRewrite(message);
         ChatResponse chatResponse = chatClient
-                .prompt()
-                .user(rewrittenMessage)
-                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .advisors(new MyLoggerAdvisor())
-                .advisors(new QuestionAnswerAdvisor(antiFraudVectorStore))
-                .call()
-                .chatResponse();
-        String content = chatResponse.getResult().getOutput().getText();
+                .prompt()// 重置系统提示
+                .user(rewrittenMessage)// 设置用户消息
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))// 设置会话 ID
+                .advisors(new MyLoggerAdvisor())// 添加日志记录器
+                .advisors(new QuestionAnswerAdvisor(antiFraudVectorStore))// 添加 RAG 知识库顾问
+                .call()// 执行对话
+                .chatResponse();// 获取对话结果
+        String content = chatResponse.getResult().getOutput().getText();// 返回对话内容
         log.info("anti-fraud RAG content: {}", content);
         return content;
     }
-
+    //对话聊天和rag流
     public Flux<String> doChatWithRagStream(String message, String chatId) {
         String rewrittenMessage = queryRewriter.doQueryRewrite(message);
         return chatClient
@@ -128,31 +132,31 @@ public class AntiFraudApp {
 
     @Resource
     private ToolCallback[] allTools;
-
+    //对话聊天和工具
     public String doChatWithTools(String message, String chatId) {
         ChatResponse chatResponse = chatClient
-                .prompt()
-                .user(message)
-                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .advisors(new MyLoggerAdvisor())
-                .toolCallbacks(allTools)
-                .call()
-                .chatResponse();
-        return chatResponse.getResult().getOutput().getText();
+                .prompt()// 重置系统提示
+                .user(message)// 设置用户消息
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))// 设置会话 ID
+                .advisors(new MyLoggerAdvisor())// 添加日志记录器
+                .toolCallbacks(allTools)// 添加工具回调
+                .call()// 执行对话
+                .chatResponse();// 获取对话结果
+        return chatResponse.getResult().getOutput().getText();// 返回对话内容
     }
 
     @Resource
     private ToolCallbackProvider toolCallbackProvider;
-
+    //对话聊天和mcp
     public String doChatWithMcp(String message, String chatId) {
         ChatResponse chatResponse = chatClient
-                .prompt()
-                .user(message)
-                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
-                .advisors(new MyLoggerAdvisor())
-                .toolCallbacks(toolCallbackProvider)
-                .call()
-                .chatResponse();
-        return chatResponse.getResult().getOutput().getText();
+                .prompt()// 重置系统提示
+                .user(message)// 设置用户消息
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))// 设置会话 ID
+                .advisors(new MyLoggerAdvisor())// 添加日志记录器
+                .toolCallbacks(toolCallbackProvider)//  添加 MCP 工具回调
+                .call()// 执行对话
+                .chatResponse();//  获取对话结果
+        return chatResponse.getResult().getOutput().getText();//返回对话内容
     }
 }

@@ -28,12 +28,19 @@ services:
         condition: service_healthy
     environment:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中设置 DEEPSEEK_API_KEY}
+      # 阿里云百炼向量模型的 API Key（可选，未设置时使用本地哈希向量兜底）
+      SPRING_AI_DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       PGVECTOR_URL: jdbc:postgresql://pgvector:5432/postgres
       PGVECTOR_USERNAME: postgres
       PGVECTOR_PASSWORD: ${PGVECTOR_PASSWORD}
+      # 登录令牌签名密钥：必须是强随机值，写死在代码里的默认值不能用于公网
+      JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET（随机字符串，至少 32 位）}
       # JVM 按容器内存上限计算堆大小，避免在 1GB 服务器上被 OOM 杀掉
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m
     mem_limit: 650m
+    volumes:
+      # 持久化对话记忆（tmp/chat-memory）和工具生成的文件，容器重建后不丢失
+      - app-tmp-data:/app/tmp
     restart: unless-stopped
 
   # 前端（Nginx）：对外提供访问入口，宿主机 8080 端口
@@ -48,3 +55,4 @@ services:
 
 volumes:
   pgvector-data:
+  app-tmp-data:

@@ -30,7 +30,7 @@
     </div>
 
     <div class="footer-bottom">
-      <p>© {{ currentYear }} 反诈 AI 超级智能体平台 · 个人学习项目 · 守护您的财产安全</p>
+      <p>© {{ currentYear }} 反诈 AI 超级智能体平台 · 守护您的财产安全</p>
     </div>
   </footer>
 </template>

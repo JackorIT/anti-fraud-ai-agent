@@ -1,10 +1,13 @@
 <template>
   <div class="home-container">
+    <div class="top-bar">
+      <UserMenu dark />
+    </div>
     <div class="header">
       <div class="glitch-wrapper">
         <h1 class="glitch-title">反诈 AI 超级智能体</h1>
       </div>
-      <p class="subtitle">/ AI 智能体开发学习项目 · 电信网络诈骗智能防范平台 /</p>
+      <p class="subtitle">/ 电信网络诈骗智能防范平台 /</p>
       <div class="cyber-line"></div>
     </div>
 
@@ -59,6 +62,7 @@
 import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import AppFooter from '../components/AppFooter.vue'
+import UserMenu from '../components/UserMenu.vue'
 
 useHead({
   title: '反诈 AI 超级智能体平台 - 首页',
@@ -99,6 +103,13 @@ const navigateTo = (path) => router.push(path)
   background-size: auto, 40px 40px;
   position: relative;
   overflow: hidden;
+}
+
+.top-bar {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 3;
 }
 
 .header {

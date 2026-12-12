@@ -1,24 +1,41 @@
 <template>
-  <div class="super-agent-container">
-    <div class="header">
-      <div class="back-button" @click="goBack">返回</div>
-      <h1 class="title">反诈 AI 超级智能体</h1>
-      <div class="placeholder"></div>
-    </div>
-    
-    <div class="content-wrapper">
-      <div class="chat-area">
-        <ChatRoom 
-          :messages="messages" 
-          :connection-status="connectionStatus"
-          ai-type="super"
-          @send-message="sendMessage"
-        />
+  <div class="chat-page">
+    <ConversationSidebar
+      :conversations="conversations"
+      :active-id="currentId"
+      :open="sidebarOpen"
+      @create="startNewConversation"
+      @select="openHistoryConversation"
+      @remove="removeHistoryConversation"
+      @close="sidebarOpen = false"
+    />
+
+    <div class="chat-main">
+      <div class="header">
+        <div class="header-left">
+          <button class="sidebar-toggle" title="历史会话" @click="sidebarOpen = true">☰</button>
+          <div class="back-button" @click="goBack">返回</div>
+        </div>
+        <h1 class="title">反诈 AI 超级智能体</h1>
+        <UserMenu />
       </div>
-    </div>
-    
-    <div class="footer-container">
-      <AppFooter />
+
+      <div v-if="errorText" class="error-banner">{{ errorText }}</div>
+
+      <div class="content-wrapper">
+        <div class="chat-area">
+          <ChatRoom
+            :messages="messages"
+            :connection-status="connectionStatus"
+            ai-type="super"
+            @send-message="sendMessage"
+          />
+        </div>
+      </div>
+
+      <div class="footer-container">
+        <AppFooter />
+      </div>
     </div>
   </div>
 </template>
@@ -29,6 +46,9 @@ import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import ChatRoom from '../components/ChatRoom.vue'
 import AppFooter from '../components/AppFooter.vue'
+import UserMenu from '../components/UserMenu.vue'
+import ConversationSidebar from '../components/ConversationSidebar.vue'
+import { useConversations } from '../composables/useConversations'
 import { chatWithAntiFraudManus } from '../api'
 
 useHead({
@@ -45,10 +65,24 @@ useHead({
   ]
 })
 
+const WELCOME_MESSAGE = '您好，我是反诈 AI 超级智能体。请描述您遇到的疑似诈骗情况，我将自主分析风险、检索案例并给出完整处置方案。'
+
 const router = useRouter()
 const messages = ref([])
 const connectionStatus = ref('disconnected')
-let eventSource = null
+const errorText = ref('')
+let activeStream = null
+
+const {
+  conversations,
+  currentId,
+  sidebarOpen,
+  loadConversations,
+  startNew,
+  openConversation,
+  removeConversation,
+  ensureChatId
+} = useConversations('super_agent')
 
 // 添加消息到列表
 const addMessage = (content, isUser, type = '') => {
@@ -60,99 +94,127 @@ const addMessage = (content, isUser, type = '') => {
   })
 }
 
+const stopStream = () => {
+  if (activeStream) {
+    activeStream.close()
+    activeStream = null
+  }
+}
+
+const startNewConversation = () => {
+  stopStream()
+  connectionStatus.value = 'disconnected'
+  errorText.value = ''
+  startNew()
+  addMessage(WELCOME_MESSAGE, false)
+}
+
+const openHistoryConversation = async (conversationId) => {
+  stopStream()
+  connectionStatus.value = 'disconnected'
+  try {
+    messages.value = await openConversation(conversationId)
+    errorText.value = ''
+  } catch (error) {
+    errorText.value = error.message
+  }
+}
+
+const removeHistoryConversation = async (conversationId) => {
+  if (!window.confirm('确定删除这条会话吗？删除后不可恢复。')) return
+  try {
+    const wasCurrent = await removeConversation(conversationId)
+    if (wasCurrent) {
+      startNewConversation()
+    }
+  } catch (error) {
+    errorText.value = error.message
+  }
+}
+
 // 发送消息
 const sendMessage = (message) => {
+  stopStream()
   addMessage(message, true, 'user-question')
-  
-  // 连接SSE
-  if (eventSource) {
-    eventSource.close()
-  }
-  
+  errorText.value = ''
+
   // 设置连接状态
   connectionStatus.value = 'connecting'
-  
+
   // 临时存储
-  let messageBuffer = []; // 用于存储SSE消息的缓冲区
-  let lastBubbleTime = Date.now(); // 上一个气泡的创建时间
-  let isFirstResponse = true; // 是否是第一次响应
-  
-  const chineseEndPunctuation = ['。', '！', '？', '…']; // 中文句子结束标点
-  const minBubbleInterval = 800; // 气泡最小间隔时间(毫秒)
-  
+  let messageBuffer = [] // 用于存储SSE消息的缓冲区
+  let lastBubbleTime = Date.now() // 上一个气泡的创建时间
+  let isFirstResponse = true // 是否是第一次响应
+
+  const chineseEndPunctuation = ['。', '！', '？', '…'] // 中文句子结束标点
+  const minBubbleInterval = 800 // 气泡最小间隔时间(毫秒)
+
   // 创建消息气泡的函数
   const createBubble = (content, type = 'ai-answer') => {
-    if (!content.trim()) return;
-    
+    if (!content.trim()) return
+
     // 添加适当的延迟，使消息显示更自然
-    const now = Date.now();
-    const timeSinceLastBubble = now - lastBubbleTime;
-    
+    const now = Date.now()
+    const timeSinceLastBubble = now - lastBubbleTime
+
     if (isFirstResponse) {
       // 第一条消息立即显示
-      addMessage(content, false, type);
-      isFirstResponse = false;
+      addMessage(content, false, type)
+      isFirstResponse = false
     } else if (timeSinceLastBubble < minBubbleInterval) {
       // 如果与上一气泡间隔太短，添加一个延迟
       setTimeout(() => {
-        addMessage(content, false, type);
-      }, minBubbleInterval - timeSinceLastBubble);
+        addMessage(content, false, type)
+      }, minBubbleInterval - timeSinceLastBubble)
     } else {
       // 正常添加消息
-      addMessage(content, false, type);
+      addMessage(content, false, type)
     }
-    
-    lastBubbleTime = now;
-    messageBuffer = []; // 清空缓冲区
-  };
-  
-  eventSource = chatWithAntiFraudManus(message)
-  
-  // 监听SSE消息
-  eventSource.onmessage = (event) => {
-    const data = event.data
-    
+
+    lastBubbleTime = now
+    messageBuffer = [] // 清空缓冲区
+  }
+
+  const stream = chatWithAntiFraudManus(message, ensureChatId(), (data) => {
     if (data && data !== '[DONE]') {
-      messageBuffer.push(data);
-      
+      messageBuffer.push(data)
+
       // 检查是否应该创建新气泡
-      const combinedText = messageBuffer.join('');
-      
+      const combinedText = messageBuffer.join('')
+
       // 句子结束或消息长度达到阈值
-      const lastChar = data.charAt(data.length - 1);
-      const hasCompleteSentence = chineseEndPunctuation.includes(lastChar) || data.includes('\n\n');
-      const isLongEnough = combinedText.length > 40;
-      
+      const lastChar = data.charAt(data.length - 1)
+      const hasCompleteSentence = chineseEndPunctuation.includes(lastChar) || data.includes('\n\n')
+      const isLongEnough = combinedText.length > 40
+
       if (hasCompleteSentence || isLongEnough) {
-        createBubble(combinedText);
+        createBubble(combinedText)
       }
     }
-    
-    if (data === '[DONE]') {
-      // 如果还有未显示的内容，创建最后一个气泡
-      if (messageBuffer.length > 0) {
-        const remainingContent = messageBuffer.join('');
-        createBubble(remainingContent, 'ai-final');
-      }
-      
-      // 完成后关闭连接
-      connectionStatus.value = 'disconnected'
-      eventSource.close()
-    }
-  }
-  
-  // 监听SSE错误
-  eventSource.onerror = (error) => {
-    console.error('SSE Error:', error)
-    connectionStatus.value = 'error'
-    eventSource.close()
-    
-    // 如果出错时有未显示的内容，也创建气泡
+  })
+  activeStream = stream
+
+  const finishStream = () => {
+    if (activeStream !== stream) return
+    // 把剩余内容输出为最后一个气泡
     if (messageBuffer.length > 0) {
-      const remainingContent = messageBuffer.join('');
-      createBubble(remainingContent, 'ai-error');
+      createBubble(messageBuffer.join(''), 'ai-final')
     }
+    connectionStatus.value = 'disconnected'
+    activeStream = null
+    // 刷新会话列表，让新会话和标题显示在侧边栏
+    loadConversations()
   }
+
+  stream.result
+    .then(finishStream)
+    .catch((error) => {
+      // 主动关闭（切换会话、离开页面）时不提示错误
+      if (activeStream !== stream || stream.closed) return
+      finishStream()
+      connectionStatus.value = 'error'
+      errorText.value = error.message || '连接失败，请稍后重试'
+    })
 }
 
 // 返回主页
@@ -160,32 +222,37 @@ const goBack = () => {
   router.push('/')
 }
 
-// 页面加载时添加欢迎消息
+// 页面加载时添加欢迎消息，并加载历史会话
 onMounted(() => {
-  // 添加欢迎消息
-  addMessage('您好，我是反诈 AI 超级智能体。请描述您遇到的疑似诈骗情况，我将自主分析风险、检索案例并给出完整处置方案。', false)
+  addMessage(WELCOME_MESSAGE, false)
+  loadConversations()
 })
 
 // 组件销毁前关闭SSE连接
-onBeforeUnmount(() => {
-  if (eventSource) {
-    eventSource.close()
-  }
-})
+onBeforeUnmount(stopStream)
 </script>
 
 <style scoped>
-.super-agent-container {
+.chat-page {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   min-height: 100vh;
   background-color: #f9fbff;
 }
 
+.chat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 16px 24px;
   background-color: #1a5276;
   color: white;
@@ -195,13 +262,28 @@ onBeforeUnmount(() => {
   z-index: 10;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  padding: 0 4px;
+}
+
 .back-button {
   font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
   transition: opacity 0.2s;
-  justify-self: start;
+  white-space: nowrap;
 }
 
 .back-button:hover {
@@ -218,12 +300,16 @@ onBeforeUnmount(() => {
   font-weight: bold;
   margin: 0;
   text-align: center;
-  justify-self: center;
 }
 
-.placeholder {
-  width: 1px;
-  justify-self: end;
+.error-banner {
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdf2f1;
+  border: 1px solid #f5d5d2;
+  color: #d4443c;
+  font-size: 14px;
 }
 
 .content-wrapper {
@@ -248,14 +334,18 @@ onBeforeUnmount(() => {
 
 /* 响应式样式 */
 @media (max-width: 768px) {
+  .sidebar-toggle {
+    display: block;
+  }
+
   .header {
     padding: 12px 16px;
   }
-  
+
   .title {
     font-size: 18px;
   }
-  
+
   .chat-area {
     padding: 12px;
     min-height: calc(100vh - 48px - 160px); /* 调整计算值 */
@@ -267,19 +357,19 @@ onBeforeUnmount(() => {
   .header {
     padding: 10px 12px;
   }
-  
+
   .back-button {
     font-size: 14px;
   }
-  
+
   .title {
     font-size: 16px;
   }
-  
+
   .chat-area {
     padding: 8px;
     min-height: calc(100vh - 42px - 150px); /* 再次调整计算值 */
     margin-bottom: 8px;
   }
 }
-</style> 
+</style>

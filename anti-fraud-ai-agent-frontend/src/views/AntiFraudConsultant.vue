@@ -1,29 +1,46 @@
 <template>
-  <div class="anti-fraud-container">
-    <div class="header">
-      <div class="back-button" @click="goBack">返回</div>
-      <h1 class="title">反诈 AI 知识顾问</h1>
-      <div class="chat-id">会话ID: {{ chatId }}</div>
-    </div>
+  <div class="chat-page">
+    <ConversationSidebar
+      :conversations="conversations"
+      :active-id="currentId"
+      :open="sidebarOpen"
+      @create="startNewConversation"
+      @select="openHistoryConversation"
+      @remove="removeHistoryConversation"
+      @close="sidebarOpen = false"
+    />
 
-    <div class="mode-tabs">
-      <button :class="{ active: mode === 'chat' }" @click="mode = 'chat'">智能对话</button>
-      <button :class="{ active: mode === 'rag' }" @click="mode = 'rag'">知识库问答</button>
-    </div>
-
-    <div class="content-wrapper">
-      <div class="chat-area">
-        <ChatRoom
-          :messages="messages"
-          :connection-status="connectionStatus"
-          ai-type="anti-fraud"
-          @send-message="sendMessage"
-        />
+    <div class="chat-main">
+      <div class="header">
+        <div class="header-left">
+          <button class="sidebar-toggle" title="历史会话" @click="sidebarOpen = true">☰</button>
+          <div class="back-button" @click="goBack">返回</div>
+        </div>
+        <h1 class="title">反诈 AI 知识顾问</h1>
+        <UserMenu />
       </div>
-    </div>
 
-    <div class="footer-container">
-      <AppFooter />
+      <div class="mode-tabs">
+        <button :class="{ active: mode === 'chat' }" @click="mode = 'chat'">智能对话</button>
+        <button :class="{ active: mode === 'rag' }" @click="mode = 'rag'">知识库问答</button>
+      </div>
+
+      <div v-if="errorText" class="error-banner">{{ errorText }}</div>
+
+      <div class="content-wrapper">
+        <div class="chat-area">
+          <ChatRoom
+            :messages="messages"
+            :connection-status="connectionStatus"
+            ai-type="anti-fraud"
+            @send-message="sendMessage"
+          />
+        </div>
+      </div>
+
+      <div class="footer-container">
+        <AppFooter />
+      </div>
     </div>
   </div>
 </template>
@@ -34,6 +51,9 @@ import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import ChatRoom from '../components/ChatRoom.vue'
 import AppFooter from '../components/AppFooter.vue'
+import UserMenu from '../components/UserMenu.vue'
+import ConversationSidebar from '../components/ConversationSidebar.vue'
+import { useConversations } from '../composables/useConversations'
 import { chatWithAntiFraudConsultant, chatWithAntiFraudRag } from '../api'
 
 useHead({
@@ -50,79 +70,139 @@ useHead({
   ]
 })
 
+const WELCOME_MESSAGE = '您好，我是反诈 AI 知识顾问。可帮您识别刷单、杀猪盘、冒充公检法等诈骗，也可基于反诈知识库回答问题。请描述您遇到的情况。'
+
 const router = useRouter()
 const messages = ref([])
-const chatId = ref('')
-const mode = ref('chat')
 const connectionStatus = ref('disconnected')
-let eventSource = null
+const errorText = ref('')
+let activeStream = null
 
-const generateChatId = () => 'anti_fraud_' + Math.random().toString(36).substring(2, 10)
+const {
+  conversations,
+  currentId,
+  mode,
+  sidebarOpen,
+  loadConversations,
+  startNew,
+  openConversation,
+  removeConversation,
+  ensureChatId
+} = useConversations('consultant')
 
-const addMessage = (content, isUser) => {
-  messages.value.push({ content, isUser, time: Date.now() })
+const showWelcome = () => {
+  messages.value = [{ content: WELCOME_MESSAGE, isUser: false, time: Date.now() }]
+}
+
+const stopStream = () => {
+  if (activeStream) {
+    activeStream.close()
+    activeStream = null
+  }
+}
+
+const startNewConversation = () => {
+  stopStream()
+  connectionStatus.value = 'disconnected'
+  errorText.value = ''
+  startNew()
+  showWelcome()
+}
+
+const openHistoryConversation = async (conversationId) => {
+  stopStream()
+  connectionStatus.value = 'disconnected'
+  try {
+    messages.value = await openConversation(conversationId)
+    errorText.value = ''
+  } catch (error) {
+    errorText.value = error.message
+  }
+}
+
+const removeHistoryConversation = async (conversationId) => {
+  if (!window.confirm('确定删除这条会话吗？删除后不可恢复。')) return
+  try {
+    const wasCurrent = await removeConversation(conversationId)
+    if (wasCurrent) {
+      startNewConversation()
+    }
+  } catch (error) {
+    errorText.value = error.message
+  }
 }
 
 const sendMessage = (message) => {
-  addMessage(message, true)
+  stopStream()
 
-  if (eventSource) {
-    eventSource.close()
-  }
-
+  messages.value.push({ content: message, isUser: true, type: 'user-question', time: Date.now() })
   const aiMessageIndex = messages.value.length
-  addMessage('', false)
+  messages.value.push({ content: '', isUser: false, type: 'ai-answer', time: Date.now() })
 
   connectionStatus.value = 'connecting'
+  errorText.value = ''
+
   const connectFn = mode.value === 'rag' ? chatWithAntiFraudRag : chatWithAntiFraudConsultant
-  eventSource = connectFn(message, chatId.value)
-
-  eventSource.onmessage = (event) => {
-    const data = event.data
-    if (data && data !== '[DONE]') {
-      if (aiMessageIndex < messages.value.length) {
-        messages.value[aiMessageIndex].content += data
-      }
+  const stream = connectFn(message, ensureChatId(), (data) => {
+    if (data === '[DONE]') return
+    if (aiMessageIndex < messages.value.length) {
+      messages.value[aiMessageIndex].content += data
     }
-    if (data === '[DONE]') {
+  })
+  activeStream = stream
+
+  stream.result
+    .then(() => {
+      if (activeStream !== stream) return
       connectionStatus.value = 'disconnected'
-      eventSource.close()
-    }
-  }
-
-  eventSource.onerror = () => {
-    connectionStatus.value = 'error'
-    eventSource.close()
-  }
+      activeStream = null
+      // 刷新会话列表，让新会话和标题显示在侧边栏
+      loadConversations()
+    })
+    .catch((error) => {
+      // 主动关闭（切换会话、离开页面）时不提示错误
+      if (activeStream !== stream || stream.closed) return
+      connectionStatus.value = 'error'
+      activeStream = null
+      errorText.value = error.message || '连接失败，请稍后重试'
+      if (messages.value[aiMessageIndex] && !messages.value[aiMessageIndex].content) {
+        messages.value.splice(aiMessageIndex, 1)
+      }
+      loadConversations()
+    })
 }
 
 const goBack = () => router.push('/')
 
 onMounted(() => {
-  chatId.value = generateChatId()
-  addMessage(
-    '您好，我是反诈 AI 知识顾问。可帮您识别刷单、杀猪盘、冒充公检法等诈骗，也可基于反诈知识库回答问题。请描述您遇到的情况。',
-    false
-  )
+  showWelcome()
+  loadConversations()
 })
 
-onBeforeUnmount(() => {
-  if (eventSource) eventSource.close()
-})
+onBeforeUnmount(stopStream)
 </script>
 
 <style scoped>
-.anti-fraud-container {
+.chat-page {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  background-color: #f0f4f8;
+}
+
+.chat-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background-color: #f0f4f8;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 16px 24px;
   background: linear-gradient(135deg, #1a5276, #2471a3);
   color: white;
@@ -132,11 +212,27 @@ onBeforeUnmount(() => {
   z-index: 10;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  padding: 0 4px;
+}
+
 .back-button {
   font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 
 .back-button:before {
@@ -148,11 +244,6 @@ onBeforeUnmount(() => {
   font-size: 20px;
   font-weight: bold;
   margin: 0;
-}
-
-.chat-id {
-  font-size: 14px;
-  opacity: 0.85;
 }
 
 .mode-tabs {
@@ -180,6 +271,16 @@ onBeforeUnmount(() => {
   color: #fff;
 }
 
+.error-banner {
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdf2f1;
+  border: 1px solid #f5d5d2;
+  color: #d4443c;
+  font-size: 14px;
+}
+
 .content-wrapper {
   flex: 1;
   display: flex;
@@ -196,8 +297,17 @@ onBeforeUnmount(() => {
   margin-top: auto;
 }
 
-@media (max-width: 480px) {
-  .chat-id { display: none; }
-  .title { font-size: 16px; }
+@media (max-width: 768px) {
+  .sidebar-toggle {
+    display: block;
+  }
+
+  .header {
+    padding: 12px 16px;
+  }
+
+  .title {
+    font-size: 16px;
+  }
 }
 </style>

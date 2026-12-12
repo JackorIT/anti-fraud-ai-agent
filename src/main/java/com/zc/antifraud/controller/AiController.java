@@ -2,6 +2,8 @@ package com.zc.antifraud.controller;
 
 import com.zc.antifraud.agent.AntiFraudManus;
 import com.zc.antifraud.app.AntiFraudApp;
+import com.zc.antifraud.auth.AuthContext;
+import com.zc.antifraud.chat.ChatHistoryService;
 import com.zc.antifraud.config.MockChatModel;
 import jakarta.annotation.Resource;
 import org.springframework.ai.chat.model.ChatModel;
@@ -18,13 +20,22 @@ import reactor.core.publisher.Flux;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * 反诈 AI 超级智能体接口
+ * <p>
+ * 接口均需登录（由 {@link com.zc.antifraud.auth.AuthInterceptor} 校验）。
+ * 对话内容保存到当前登录用户的会话记录中：请求开始时确认会话归属并保存用户消息，回复结束后保存 AI 回复。
  */
 @RestController
 @RequestMapping("/ai")
 public class AiController {
+
+    // 会话所属应用（与 chat_conversation.agent_type 对应）
+    private static final String CONSULTANT = "consultant";
+
+    private static final String SUPER_AGENT = "super_agent";
 
     @Resource
     private AntiFraudApp antiFraudApp;
@@ -34,6 +45,9 @@ public class AiController {
 
     @Resource
     private ChatModel chatModel;
+
+    @Resource
+    private ChatHistoryService chatHistoryService;
 
     // ==================== 反诈 AI 知识顾问 ====================
 
@@ -46,7 +60,11 @@ public class AiController {
      */
     @GetMapping("/anti_fraud/chat/sync")
     public String doChatWithAntiFraudSync(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        return antiFraudApp.doChat(message, chatId);
+        prepareConsultantConversation(chatId, "chat");
+        chatHistoryService.appendUserMessage(chatId, message);
+        String answer = antiFraudApp.doChat(message, chatId);
+        chatHistoryService.appendAssistantMessage(chatId, answer);
+        return answer;
     }
 
     /**
@@ -58,7 +76,8 @@ public class AiController {
      */
     @GetMapping(value = "/anti_fraud/chat/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> doChatWithAntiFraudSSE(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        return antiFraudApp.doChatByStream(message, chatId);
+        prepareConsultantConversation(chatId, "chat");
+        return chatHistoryService.recordStream(chatId, message, antiFraudApp.doChatByStream(message, chatId));
     }
 
     /**
@@ -70,7 +89,8 @@ public class AiController {
      */
     @GetMapping(value = "/anti_fraud/chat/rag/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> doChatWithAntiFraudRagSSE(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        return antiFraudApp.doChatWithRagStream(message, chatId);
+        prepareConsultantConversation(chatId, "rag");
+        return chatHistoryService.recordStream(chatId, message, antiFraudApp.doChatWithRagStream(message, chatId));
     }
 
     /**
@@ -82,7 +102,11 @@ public class AiController {
      */
     @GetMapping("/anti_fraud/chat/rag")
     public String doChatWithAntiFraudRag(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        return antiFraudApp.doChatWithRag(message, chatId);
+        prepareConsultantConversation(chatId, "rag");
+        chatHistoryService.appendUserMessage(chatId, message);
+        String answer = antiFraudApp.doChatWithRag(message, chatId);
+        chatHistoryService.appendAssistantMessage(chatId, answer);
+        return answer;
     }
 
     /**
@@ -94,6 +118,8 @@ public class AiController {
      */
     @GetMapping("/anti_fraud/chat/report")
     public AntiFraudApp.AntiFraudReport doChatWithAntiFraudReport(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
+        // 报告是结构化对象，不写入会话记录；这里只确认会话归属，防止引用其他用户的会话
+        prepareConsultantConversation(chatId, "chat");
         return antiFraudApp.doChatWithReport(message, chatId);
     }
 
@@ -106,7 +132,8 @@ public class AiController {
      */
     @GetMapping(value = "/anti_fraud/chat/server_sent_event")
     public Flux<ServerSentEvent<String>> doChatWithAntiFraudServerSentEvent(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        return antiFraudApp.doChatByStream(message, chatId)
+        prepareConsultantConversation(chatId, "chat");
+        return chatHistoryService.recordStream(chatId, message, antiFraudApp.doChatByStream(message, chatId))
                 .map(chunk -> ServerSentEvent.<String>builder().data(chunk).build());
     }
 
@@ -119,8 +146,9 @@ public class AiController {
      */
     @GetMapping(value = "/anti_fraud/chat/sse_emitter")
     public SseEmitter doChatWithAntiFraudSseEmitter(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
+        prepareConsultantConversation(chatId, "chat");
         SseEmitter sseEmitter = new SseEmitter(180000L);
-        antiFraudApp.doChatByStream(message, chatId)
+        chatHistoryService.recordStream(chatId, message, antiFraudApp.doChatByStream(message, chatId))
                 .subscribe(chunk -> {
                     try {
                         sseEmitter.send(chunk);
@@ -140,40 +168,57 @@ public class AiController {
      * 否则创建 AntiFraudManus 实例执行真实的智能体流程。
      *
      * @param message 用户输入的消息
+     * @param chatId  会话 ID
      * @return SseEmitter 流式推送对象
      */
     @GetMapping("/anti_fraud/manus/chat")
-    public SseEmitter doChatWithAntiFraudManus(String message) {
+    public SseEmitter doChatWithAntiFraudManus(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
+        chatHistoryService.ensureConversation(chatId, AuthContext.requireUserId(), SUPER_AGENT, "agent");
+        chatHistoryService.appendUserMessage(chatId, message);
+        Consumer<String> recorder = chunk -> chatHistoryService.appendAssistantMessage(chatId, chunk);
         if (chatModel instanceof MockChatModel) {
-            return runMockAntiFraudManusStream(message);
+            return runMockAntiFraudManusStream(message, recorder);
         }
         AntiFraudManus antiFraudManus = new AntiFraudManus(allTools, chatModel);
-        return antiFraudManus.runStream(message);
+        return antiFraudManus.runStream(message, recorder);
     }
 
     /**
      * 模拟反诈超级智能体的流式输出（用于无真实 AI 服务时的演示）
      *
-     * @param message 用户输入的消息
+     * @param message  用户输入的消息
+     * @param recorder 每段输出的记录回调
      * @return SseEmitter 流式推送对象
      */
-    private SseEmitter runMockAntiFraudManusStream(String message) {
+    private SseEmitter runMockAntiFraudManusStream(String message, Consumer<String> recorder) {
         SseEmitter sseEmitter = new SseEmitter(180000L);
         CompletableFuture.runAsync(() -> {
             try {
                 sseEmitter.send("【用户诉求】" + message);
+                recorder.accept("【用户诉求】" + message);
                 Thread.sleep(300);
                 List<String> steps = MockChatModel.getAgentDemoSteps();
                 for (int i = 0; i < steps.size(); i++) {
-                    sseEmitter.send("Step " + (i + 1) + ": " + steps.get(i));
+                    String step = "Step " + (i + 1) + ": " + steps.get(i);
+                    sseEmitter.send(step);
+                    recorder.accept(step);
                     Thread.sleep(500);
                 }
-                sseEmitter.send("【完成】反诈超级智能体分析结束。配置真实 AI 服务后可启用完整 ReAct + Tool Calling 能力。");
+                String finish = "【完成】反诈超级智能体分析结束。配置真实 AI 服务后可启用完整 ReAct + Tool Calling 能力。";
+                sseEmitter.send(finish);
+                recorder.accept(finish);
                 sseEmitter.complete();
             } catch (Exception e) {
                 sseEmitter.completeWithError(e);
             }
         });
         return sseEmitter;
+    }
+
+    /**
+     * 确认知识顾问会话归属于当前登录用户，并记录本次使用的对话模式
+     */
+    private void prepareConsultantConversation(String chatId, String mode) {
+        chatHistoryService.ensureConversation(chatId, AuthContext.requireUserId(), CONSULTANT, mode);
     }
 }
