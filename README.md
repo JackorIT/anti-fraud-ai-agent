@@ -120,7 +120,7 @@ stateDiagram-v2
 
 ```bash
 cd image-search-mcp-server
-# 使用前先在 ImageSearchTool 中填入 Pexels API Key
+# 使用前在 image-search-mcp-server/src/main/resources/application.yml 的 pixabay.api-key 中填写 Key；公开仓库请改用环境变量 PIXABAY_API_KEY
 mvn spring-boot:run -Dspring-boot.run.profiles=stdio   # Stdio 模式
 mvn spring-boot:run -Dspring-boot.run.profiles=sse     # SSE 模式
 ```

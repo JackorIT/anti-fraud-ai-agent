@@ -41,7 +41,7 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         // 登录鉴权先于限流执行：未登录的请求直接返回 401，不占用限流额度
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/ai/**", "/chat/**", "/auth/me", "/auth/logout");
+                .addPathPatterns("/ai/**", "/chat/**", "/admin/**", "/stats/**", "/auth/me", "/auth/logout");
         if (rateLimitEnabled) {
             // 只对 AI 接口限流（这些接口会消耗大模型额度）
             registry.addInterceptor(apiRateLimitInterceptor).addPathPatterns("/ai/**");

@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { isLoggedIn } from '../stores/auth'
+import { authState, isLoggedIn } from '../stores/auth'
 
 const routes = [
   {
@@ -39,6 +39,17 @@ const routes = [
       description: 'ReAct 自主规划反诈超级智能体，支持联网搜索、工具调用与 SSE 流式输出',
       requiresAuth: true
     }
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: () => import('../views/Admin.vue'),
+    meta: {
+      title: '后台统计 - 反诈 AI 超级智能体平台',
+      description: '站点访问与使用情况统计',
+      requiresAuth: true,
+      requiresAdmin: true
+    }
   }
 ]
 
@@ -54,6 +65,9 @@ router.beforeEach((to) => {
   // 对话页面需要登录，未登录时跳登录页，登录成功后回到原页面
   if (to.meta.requiresAuth && !isLoggedIn()) {
     return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.requiresAdmin && !(authState.user && authState.user.admin)) {
+    return { path: '/' }
   }
   if (to.path === '/login' && isLoggedIn()) {
     const redirect = to.query.redirect

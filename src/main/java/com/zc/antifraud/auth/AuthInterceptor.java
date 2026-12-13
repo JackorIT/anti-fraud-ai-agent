@@ -21,6 +21,9 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private static final String BEARER_PREFIX = "Bearer ";
 
+    // 页面浏览上报允许匿名访问；如果请求带了有效令牌，则顺带识别当前用户
+    private static final String OPTIONAL_AUTH_PATH = "/stats/page-view";
+
     @Resource
     private JwtUtil jwtUtil;
 
@@ -28,6 +31,10 @@ public class AuthInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws IOException {
         // 跨域预检请求不携带 Authorization 头，直接放行，否则浏览器会拿到 401 并报 Failed to fetch
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        if (OPTIONAL_AUTH_PATH.equals(request.getServletPath())) {
+            AuthContext.setUserId(jwtUtil.parseUserId(extractToken(request)));
             return true;
         }
         Long userId = jwtUtil.parseUserId(extractToken(request));

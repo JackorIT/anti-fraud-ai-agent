@@ -25,6 +25,9 @@ public class UserService {
 
     private static final int NICKNAME_MAX_LENGTH = 20;
 
+    // 系统内置管理员用户名（由 schema.sql 插入，密码默认为 admin）
+    private static final String ADMIN_USERNAME = "admin";
+
     // 用户不存在时用它做一次校验，避免通过响应时间判断用户名是否存在
     private static final String DUMMY_PASSWORD_HASH = BCrypt.hashpw("dummy-password-for-timing");
 
@@ -42,6 +45,10 @@ public class UserService {
     public UserInfo register(String username, String password, String nickname) {
         String normalizedUsername = validateUsername(username);
         validatePassword(password);
+        // 管理员账号由系统内置，不允许通过公开注册接口创建
+        if (isAdminUsername(normalizedUsername)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "管理员账号由系统内置，不可注册");
+        }
         String normalizedNickname = StrUtil.blankToDefault(StrUtil.trim(nickname), normalizedUsername);
         if (normalizedNickname.length() > NICKNAME_MAX_LENGTH) {
             throw new IllegalArgumentException("昵称不能超过 " + NICKNAME_MAX_LENGTH + " 个字符");
@@ -53,7 +60,8 @@ public class UserService {
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该用户名已被注册");
         }
-        return new UserInfo(findIdByUsername(normalizedUsername), normalizedUsername, normalizedNickname);
+        return new UserInfo(findIdByUsername(normalizedUsername), normalizedUsername, normalizedNickname,
+                isAdminUsername(normalizedUsername));
     }
 
     /**
@@ -73,14 +81,14 @@ public class UserService {
         if (!BCrypt.checkpw(rawPassword, passwordHashes.get(0))) {
             return null;
         }
-        long id = findIdByUsername(normalizedUsername);
-        return new UserInfo(id, normalizedUsername, findNickname(id, normalizedUsername));
+        return findById(findIdByUsername(normalizedUsername));
     }
 
     public UserInfo findById(long id) {
         List<UserInfo> users = jdbcTemplate.query(
                 "SELECT id, username, nickname FROM app_user WHERE id = ?",
-                (rs, rowNum) -> new UserInfo(rs.getLong(1), rs.getString(2), rs.getString(3)), id);
+                (rs, rowNum) -> new UserInfo(rs.getLong(1), rs.getString(2), rs.getString(3),
+                        isAdminUsername(rs.getString(2))), id);
         return users.isEmpty() ? null : users.get(0);
     }
 
@@ -92,9 +100,8 @@ public class UserService {
         return id;
     }
 
-    private String findNickname(long id, String fallback) {
-        String nickname = jdbcTemplate.queryForObject("SELECT nickname FROM app_user WHERE id = ?", String.class, id);
-        return StrUtil.blankToDefault(nickname, fallback);
+    private boolean isAdminUsername(String username) {
+        return ADMIN_USERNAME.equalsIgnoreCase(StrUtil.trim(username));
     }
 
     private String validateUsername(String username) {

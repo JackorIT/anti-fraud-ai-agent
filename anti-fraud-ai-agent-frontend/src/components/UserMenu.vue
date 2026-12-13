@@ -6,6 +6,7 @@
     </button>
     <div v-if="open" class="user-dropdown">
       <div class="dropdown-username">账号：{{ user.username }}</div>
+      <button v-if="user.admin" class="dropdown-item" @click="goAdmin">后台统计</button>
       <button class="dropdown-item" @click="handleLogout">退出登录</button>
     </div>
   </div>
@@ -36,6 +37,11 @@ const displayName = computed(() => (user.value && (user.value.nickname || user.v
 const initial = computed(() => displayName.value.charAt(0).toUpperCase())
 
 const goLogin = () => router.push({ path: '/login', query: { redirect: route.fullPath } })
+
+const goAdmin = () => {
+  open.value = false
+  router.push('/admin')
+}
 
 const handleLogout = async () => {
   open.value = false

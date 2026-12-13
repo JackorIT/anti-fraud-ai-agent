@@ -76,6 +76,12 @@ export const logout = () => request.post('/auth/logout')
 
 export const fetchCurrentUser = () => request.get('/auth/me')
 
+// ==================== 访问统计 ====================
+
+export const recordPageView = path => request.post('/stats/page-view', { path })
+
+export const fetchAdminStats = () => request.get('/admin/stats')
+
 // ==================== 历史会话 ====================
 
 export const listConversations = agentType => request.get('/chat/conversations', { params: { agentType } })
@@ -184,6 +190,8 @@ export default {
   login,
   logout,
   fetchCurrentUser,
+  recordPageView,
+  fetchAdminStats,
   listConversations,
   listConversationMessages,
   deleteConversation,
