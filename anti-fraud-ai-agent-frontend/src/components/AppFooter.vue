@@ -19,14 +19,6 @@
           <a href="#">防骗指南</a>
         </div>
       </div>
-
-      <div class="footer-section">
-        <h4>技术栈</h4>
-        <div class="footer-links">
-          <a href="#">Spring Boot 3 + Spring AI</a>
-          <a href="#">RAG + PGVector + MCP</a>
-        </div>
-      </div>
     </div>
 
     <div class="footer-bottom">

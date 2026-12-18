@@ -39,15 +39,6 @@
       </div>
     </div>
 
-    <div class="feature-tags">
-      <span class="tag">Spring Boot 3</span>
-      <span class="tag">Spring AI</span>
-      <span class="tag">RAG + PGVector</span>
-      <span class="tag">Tool Calling</span>
-      <span class="tag">MCP</span>
-      <span class="tag">SSE 流式</span>
-    </div>
-
     <div class="cyber-circles">
       <div class="circle circle-1"></div>
       <div class="circle circle-2"></div>
@@ -227,25 +218,6 @@ const navigateTo = (path) => router.push(path)
 }
 
 .btn-text { margin-right: 8px; }
-
-.feature-tags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 20px 40px;
-  position: relative;
-  z-index: 2;
-}
-
-.tag {
-  padding: 6px 14px;
-  border-radius: 16px;
-  font-size: 12px;
-  color: rgba(0, 200, 255, 0.9);
-  border: 1px solid rgba(0, 200, 255, 0.3);
-  background: rgba(0, 200, 255, 0.05);
-}
 
 .cyber-circles {
   position: absolute;

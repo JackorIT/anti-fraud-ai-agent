@@ -35,6 +35,14 @@ services:
       PGVECTOR_PASSWORD: ${PGVECTOR_PASSWORD}
       # 登录令牌签名密钥：必须是强随机值，写死在代码里的默认值不能用于公网
       JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET（随机字符串，至少 32 位）}
+      # 生产环境保持 false；验证码需通过真实短信网关下发
+      SMS_DEV_MODE: ${SMS_DEV_MODE:-false}
+      # 微信扫码登录（配置开放平台凭证后把 WECHAT_ENABLED 设为 true）
+      WECHAT_ENABLED: ${WECHAT_ENABLED:-false}
+      WECHAT_MOCK_MODE: ${WECHAT_MOCK_MODE:-false}
+      WECHAT_APPID: ${WECHAT_APPID:-}
+      WECHAT_SECRET: ${WECHAT_SECRET:-}
+      WECHAT_REDIRECT_URI: ${WECHAT_REDIRECT_URI:-}
       # JVM 按容器内存上限计算堆大小，避免在 1GB 服务器上被 OOM 杀掉
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m
     mem_limit: 650m

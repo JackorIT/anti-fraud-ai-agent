@@ -19,9 +19,11 @@ public class UserService {
 
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[A-Za-z0-9_.@-]{4,32}$");
 
-    private static final int PASSWORD_MIN_LENGTH = 6;
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
 
-    private static final int PASSWORD_MAX_LENGTH = 32;
+    private static final int PASSWORD_MIN_LENGTH = 8;
+
+    private static final int PASSWORD_MAX_LENGTH = 14;
 
     private static final int NICKNAME_MAX_LENGTH = 20;
 
@@ -42,12 +44,17 @@ public class UserService {
      *
      * @throws ResponseStatusException 用户名已被注册（409）或参数不合法（400）
      */
-    public UserInfo register(String username, String password, String nickname) {
+    public UserInfo register(String username, String password, String nickname, String phone) {
         String normalizedUsername = validateUsername(username);
-        validatePassword(password);
+        validatePassword(password, normalizedUsername);
+        String normalizedPhone = validatePhone(phone);
         // 管理员账号由系统内置，不允许通过公开注册接口创建
         if (isAdminUsername(normalizedUsername)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "管理员账号由系统内置，不可注册");
+        }
+        Long phoneCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_user WHERE phone = ?", Long.class, normalizedPhone);
+        if (phoneCount != null && phoneCount > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该手机号已被注册");
         }
         String normalizedNickname = StrUtil.blankToDefault(StrUtil.trim(nickname), normalizedUsername);
         if (normalizedNickname.length() > NICKNAME_MAX_LENGTH) {
@@ -55,8 +62,8 @@ public class UserService {
         }
         try {
             jdbcTemplate.update(
-                    "INSERT INTO app_user (username, password_hash, nickname) VALUES (?, ?, ?)",
-                    normalizedUsername, BCrypt.hashpw(password), normalizedNickname);
+                    "INSERT INTO app_user (username, password_hash, nickname, phone) VALUES (?, ?, ?, ?)",
+                    normalizedUsername, BCrypt.hashpw(password), normalizedNickname, normalizedPhone);
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该用户名已被注册");
         }
@@ -92,6 +99,49 @@ public class UserService {
         return users.isEmpty() ? null : users.get(0);
     }
 
+    /**
+     * 按手机号查询用户（用于短信验证码登录）
+     */
+    public UserInfo findByPhone(String phone) {
+        List<UserInfo> users = jdbcTemplate.query(
+                "SELECT id, username, nickname FROM app_user WHERE phone = ?",
+                (rs, rowNum) -> new UserInfo(rs.getLong(1), rs.getString(2), rs.getString(3),
+                        isAdminUsername(rs.getString(2))), phone);
+        return users.isEmpty() ? null : users.get(0);
+    }
+
+    /**
+     * 按微信 openid 查找用户；首次微信登录时自动创建账号
+     */
+    public UserInfo findOrCreateWechatUser(String openid, String defaultNickname) {
+        if (StrUtil.isBlank(openid)) {
+            throw new IllegalArgumentException("微信 openid 不能为空");
+        }
+        List<UserInfo> existing = jdbcTemplate.query(
+                "SELECT id, username, nickname FROM app_user WHERE wechat_openid = ?",
+                (rs, rowNum) -> new UserInfo(rs.getLong(1), rs.getString(2), rs.getString(3), false), openid);
+        if (!existing.isEmpty()) {
+            return existing.get(0);
+        }
+        String username = "wx_" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String nickname = StrUtil.blankToDefault(StrUtil.trim(defaultNickname), "微信用户");
+        try {
+            jdbcTemplate.update(
+                    "INSERT INTO app_user (username, password_hash, nickname, wechat_openid) VALUES (?, ?, ?, ?)",
+                    username, BCrypt.hashpw(java.util.UUID.randomUUID().toString()), nickname, openid);
+        } catch (DuplicateKeyException e) {
+            List<UserInfo> retry = jdbcTemplate.query(
+                    "SELECT id, username, nickname FROM app_user WHERE wechat_openid = ?",
+                    (rs, rowNum) -> new UserInfo(rs.getLong(1), rs.getString(2), rs.getString(3), false), openid);
+            if (retry.isEmpty()) {
+                throw e;
+            }
+            return retry.get(0);
+        }
+        Long id = jdbcTemplate.queryForObject("SELECT id FROM app_user WHERE wechat_openid = ?", Long.class, openid);
+        return new UserInfo(id == null ? 0L : id, username, nickname, false);
+    }
+
     private long findIdByUsername(String username) {
         Long id = jdbcTemplate.queryForObject("SELECT id FROM app_user WHERE username = ?", Long.class, username);
         if (id == null) {
@@ -112,9 +162,30 @@ public class UserService {
         return normalized;
     }
 
-    private void validatePassword(String password) {
+    private String validatePhone(String phone) {
+        String normalized = StrUtil.trim(phone);
+        if (StrUtil.isBlank(normalized) || !PHONE_PATTERN.matcher(normalized).matches()) {
+            throw new IllegalArgumentException("请输入正确的 11 位手机号");
+        }
+        return normalized;
+    }
+
+    private void validatePassword(String password, String username) {
         if (StrUtil.isBlank(password) || password.length() < PASSWORD_MIN_LENGTH || password.length() > PASSWORD_MAX_LENGTH) {
             throw new IllegalArgumentException("密码长度需为 " + PASSWORD_MIN_LENGTH + "~" + PASSWORD_MAX_LENGTH + " 位");
+        }
+        boolean hasLetter = password.matches(".*[A-Za-z].*");
+        boolean hasDigit = password.matches(".*\\d.*");
+        boolean hasSymbol = password.matches(".*[^A-Za-z0-9].*");
+        int kinds = (hasLetter ? 1 : 0) + (hasDigit ? 1 : 0) + (hasSymbol ? 1 : 0);
+        if (kinds < 2) {
+            throw new IllegalArgumentException("密码需包含字母、数字、标点符号中的至少 2 种");
+        }
+        if (password.matches(".*\\s.*") || password.matches(".*[\\u4e00-\\u9fa5].*")) {
+            throw new IllegalArgumentException("密码不允许包含空格或中文");
+        }
+        if (StrUtil.isNotBlank(username) && password.toLowerCase().contains(username.toLowerCase())) {
+            throw new IllegalArgumentException("密码不可包含完整用户名");
         }
     }
 }

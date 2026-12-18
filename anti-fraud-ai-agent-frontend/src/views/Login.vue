@@ -14,7 +14,7 @@
 
       <form class="login-form" @submit.prevent="submit">
         <label class="field">
-          <span class="field-label">用户名</span>
+          <span class="field-label">用户名 <i>*</i></span>
           <input
             v-model="form.username"
             type="text"
@@ -24,37 +24,54 @@
           />
         </label>
 
-        <label v-if="isRegister" class="field">
-          <span class="field-label">昵称（可选）</span>
-          <input v-model="form.nickname" type="text" placeholder="默认使用用户名" maxlength="20" />
-        </label>
+        <template v-if="isRegister">
+          <label class="field">
+            <span class="field-label">手机号 <i>*</i></span>
+            <input v-model="form.phone" type="tel" inputmode="numeric" placeholder="请输入 11 位手机号" maxlength="11" />
+          </label>
 
-        <label class="field">
-          <span class="field-label">密码</span>
-          <input
-            v-model="form.password"
-            type="password"
-            :autocomplete="isRegister ? 'new-password' : 'current-password'"
-            placeholder="6~32 位"
-            maxlength="32"
-          />
-        </label>
+          <label class="field">
+            <span class="field-label">昵称（可选）</span>
+            <input v-model="form.nickname" type="text" placeholder="默认使用用户名" maxlength="20" />
+          </label>
+        </template>
+
+        <div class="field password-field">
+          <label class="field">
+            <span class="field-label">密码 <i>*</i></span>
+            <input
+              v-model="form.password"
+              :type="isRegister ? 'password' : 'password'"
+              :autocomplete="isRegister ? 'new-password' : 'current-password'"
+              :placeholder="isRegister ? '8~14 位，至少包含两种字符' : '请输入密码'"
+              :maxlength="isRegister ? 14 : 32"
+              @focus="isRegister && (showPasswordRules = true)"
+              @blur="showPasswordRules = false"
+            />
+          </label>
+          <div v-if="showPasswordRules" class="rules-box">
+            <div>长度为8~14个字符</div>
+            <div>字母/数字以及标点符号至少包含2种</div>
+            <div>不允许有空格、中文</div>
+            <div>密码不可包含完整用户名</div>
+          </div>
+        </div>
 
         <label v-if="isRegister" class="field">
-          <span class="field-label">确认密码</span>
+          <span class="field-label">确认密码 <i>*</i></span>
           <input
             v-model="form.confirmPassword"
             type="password"
             autocomplete="new-password"
             placeholder="再次输入密码"
-            maxlength="32"
+            maxlength="14"
           />
         </label>
 
         <div v-if="error" class="error-message">{{ error }}</div>
 
         <button class="submit-button" type="submit" :disabled="loading">
-          {{ loading ? '请稍候...' : (isRegister ? '注册并登录' : '登录') }}
+          {{ loading ? '请稍候...' : (isRegister ? '注册' : '登录') }}
         </button>
       </form>
 
@@ -78,27 +95,62 @@ const route = useRoute()
 const isRegister = ref(false)
 const loading = ref(false)
 const error = ref('')
-const form = reactive({ username: '', password: '', confirmPassword: '', nickname: '' })
+const showPasswordRules = ref(false)
+const form = reactive({ username: '', phone: '', nickname: '', password: '', confirmPassword: '' })
 
 const switchMode = registerMode => {
   isRegister.value = registerMode
   error.value = ''
+  showPasswordRules.value = false
+}
+
+const isValidPhone = value => /^1[3-9]\d{9}$/.test(value.trim())
+
+const passwordError = () => {
+  const password = form.password
+  const username = form.username.trim()
+  if (password.length < 8 || password.length > 14) return '密码长度需为 8~14 位'
+  const kinds = [/[A-Za-z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length
+  if (kinds < 2) return '密码需包含字母、数字、标点符号中的至少 2 种'
+  if (/\s/.test(password) || /[\u4e00-\u9fa5]/.test(password)) return '密码不允许包含空格或中文'
+  if (username && password.toLowerCase().includes(username.toLowerCase())) return '密码不可包含完整用户名'
+  return ''
 }
 
 const submit = async () => {
   error.value = ''
-  if (!form.username.trim() || !form.password) {
+  if (isRegister.value) {
+    if (!form.username.trim()) {
+      error.value = '请输入用户名'
+      return
+    }
+    if (!isValidPhone(form.phone)) {
+      error.value = '请输入正确的 11 位手机号'
+      return
+    }
+    const pwdError = passwordError()
+    if (pwdError) {
+      error.value = pwdError
+      return
+    }
+    if (form.password !== form.confirmPassword) {
+      error.value = '两次输入的密码不一致'
+      return
+    }
+  } else if (!form.username.trim() || !form.password) {
     error.value = '请输入用户名和密码'
     return
   }
-  if (isRegister.value && form.password !== form.confirmPassword) {
-    error.value = '两次输入的密码不一致'
-    return
-  }
+
   loading.value = true
   try {
     const data = isRegister.value
-      ? await register({ username: form.username.trim(), password: form.password, nickname: form.nickname.trim() })
+      ? await register({
+          username: form.username.trim(),
+          password: form.password,
+          nickname: form.nickname.trim(),
+          phone: form.phone.trim()
+        })
       : await login({ username: form.username.trim(), password: form.password })
     setSession(data.token, data.user)
     const redirect = route.query.redirect
@@ -187,11 +239,17 @@ const submit = async () => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  position: relative;
 }
 
 .field-label {
   font-size: 13px;
   color: #666;
+}
+
+.field-label i {
+  color: #d4443c;
+  font-style: normal;
 }
 
 .field input {
@@ -201,10 +259,26 @@ const submit = async () => {
   font-size: 15px;
   outline: none;
   transition: border-color 0.2s;
+  width: 100%;
 }
 
 .field input:focus {
   border-color: #2471a3;
+}
+
+.rules-box {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  background: rgba(40, 44, 52, 0.94);
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.9;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .error-message {

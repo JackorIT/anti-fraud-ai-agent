@@ -72,6 +72,16 @@ export const register = data => request.post('/auth/register', data)
 
 export const login = data => request.post('/auth/login', data)
 
+export const sendSmsCode = phone => request.post('/auth/sms/send', { phone })
+
+export const fetchWechatConfig = () => request.get('/auth/wechat/config')
+
+export const createWechatTicket = () => request.post('/auth/wechat/ticket')
+
+export const fetchWechatStatus = ticket => request.get('/auth/wechat/status', { params: { ticket } })
+
+export const mockWechatConfirm = ticket => request.post('/auth/wechat/mock-confirm', { ticket })
+
 export const logout = () => request.post('/auth/logout')
 
 export const fetchCurrentUser = () => request.get('/auth/me')

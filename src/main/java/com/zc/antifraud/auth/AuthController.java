@@ -22,23 +22,43 @@ public class AuthController {
     @Resource
     private JwtUtil jwtUtil;
 
+    @Resource
+    private SmsService smsService;
+
     /**
      * 用户注册，成功后自动登录
      */
     @PostMapping("/register")
     public AuthResponse register(@RequestBody LoginRequest request) {
-        UserInfo user = userService.register(request.username(), request.password(), request.nickname());
+        UserInfo user = userService.register(request.username(), request.password(), request.nickname(), request.phone());
         return new AuthResponse(jwtUtil.createToken(user.id()), user);
     }
 
     /**
-     * 用户登录
+     * 发送短信验证码（注册和登录共用）
+     */
+    @PostMapping("/sms/send")
+    public SmsSendResult sendSmsCode(@RequestBody SmsSendRequest request) {
+        return smsService.sendCode(request.phone());
+    }
+
+    /**
+     * 用户登录：传手机号和验证码则走短信登录，否则走用户名密码登录
      */
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request) {
-        UserInfo user = userService.login(request.username(), request.password());
-        if (user == null) {
-            throw new IllegalArgumentException("用户名或密码错误");
+        UserInfo user;
+        if (cn.hutool.core.util.StrUtil.isNotBlank(request.phone())) {
+            smsService.verifyCode(request.phone(), request.code());
+            user = userService.findByPhone(request.phone().trim());
+            if (user == null) {
+                throw new IllegalArgumentException("该手机号尚未注册");
+            }
+        } else {
+            user = userService.login(request.username(), request.password());
+            if (user == null) {
+                throw new IllegalArgumentException("用户名或密码错误");
+            }
         }
         return new AuthResponse(jwtUtil.createToken(user.id()), user);
     }

@@ -146,16 +146,16 @@ public class AiController {
      */
     @GetMapping(value = "/anti_fraud/chat/sse_emitter")
     public SseEmitter doChatWithAntiFraudSseEmitter(@RequestParam String message, @RequestParam(defaultValue = "default") String chatId) {
-        prepareConsultantConversation(chatId, "chat");
-        SseEmitter sseEmitter = new SseEmitter(180000L);
+        prepareConsultantConversation(chatId, "chat");//确认知识顾问会话归属于当前登录用户，并记录本次使用的对话模式
+        SseEmitter sseEmitter = new SseEmitter(180000L);//
         chatHistoryService.recordStream(chatId, message, antiFraudApp.doChatByStream(message, chatId))
                 .subscribe(chunk -> {
                     try {
-                        sseEmitter.send(chunk);
+                        sseEmitter.send(chunk);//
                     } catch (IOException e) {
-                        sseEmitter.completeWithError(e);
+                        sseEmitter.completeWithError(e);//
                     }
-                }, sseEmitter::completeWithError, sseEmitter::complete);
+                }, sseEmitter::completeWithError, sseEmitter::complete);//
         return sseEmitter;
     }
 
