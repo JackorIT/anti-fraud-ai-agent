@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zc.antifraud.chat.mapper.ChatConversationMapper">
+
+    <sql id="conversationColumns">
+        id, user_id, agent_type, mode, title, created_at, updated_at
+    </sql>
+
+    <select id="selectOwnerId" resultType="long">
+        SELECT user_id FROM chat_conversation WHERE id = #{id}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO chat_conversation (id, user_id, agent_type, mode)
+        VALUES (#{id}, #{userId}, #{agentType}, #{mode})
+    </insert>
+
+    <update id="updateMode">
+        UPDATE chat_conversation SET mode = #{mode}, updated_at = now() WHERE id = #{id}
+    </update>
+
+    <update id="updateTitleIfBlank">
+        UPDATE chat_conversation
+        SET title = COALESCE(NULLIF(title, ''), #{title}), updated_at = now()
+        WHERE id = #{id}
+    </update>
+
+    <update id="touchUpdatedAt">
+        UPDATE chat_conversation SET updated_at = now() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM chat_conversation WHERE id = #{id}
+    </delete>
+
+    <select id="selectByUser" resultType="com.zc.antifraud.chat.entity.ChatConversation">
+        SELECT <include refid="conversationColumns"/>
+        FROM chat_conversation
+        WHERE user_id = #{userId}
+        <if test="agentType != null and agentType != ''">
+            AND agent_type = #{agentType}
+        </if>
+        ORDER BY updated_at DESC
+        LIMIT 200
+    </select>
+</mapper>

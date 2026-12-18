@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zc.antifraud.stats.mapper.SiteVisitMapper">
+
+    <insert id="insert">
+        INSERT INTO site_visit (visitor_key, user_id, page_path)
+        VALUES (#{visitorKey}, #{userId}, #{pagePath})
+    </insert>
+</mapper>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zc.antifraud.stats.mapper.StatsMapper">
+
+    <select id="countVisitsTotal" resultType="long">
+        SELECT COUNT(*) FROM site_visit
+    </select>
+
+    <select id="countVisitsToday" resultType="long">
+        SELECT COUNT(*) FROM site_visit WHERE created_at &gt;= CURRENT_DATE
+    </select>
+
+    <select id="countVisitsLastDays" resultType="long">
+        SELECT COUNT(*) FROM site_visit
+        WHERE created_at &gt;= CURRENT_DATE - make_interval(days =&gt; #{days})
+    </select>
+
+    <select id="countDistinctVisitors" resultType="long">
+        SELECT COUNT(DISTINCT visitor_key) FROM site_visit
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM app_user
+    </select>
+
+    <select id="countActiveUsersLastDays" resultType="long">
+        SELECT COUNT(DISTINCT user_id) FROM chat_conversation
+        WHERE user_id IS NOT NULL
+          AND updated_at &gt;= CURRENT_DATE - make_interval(days =&gt; #{days})
+    </select>
+
+    <select id="countConversations" resultType="long">
+        SELECT COUNT(*) FROM chat_conversation
+    </select>
+
+    <select id="countMessages" resultType="long">
+        SELECT COUNT(*) FROM chat_message
+    </select>
+
+    <select id="countMessagesToday" resultType="long">
+        SELECT COUNT(*) FROM chat_message WHERE created_at &gt;= CURRENT_DATE
+    </select>
+
+    <select id="countMessagesLastDays" resultType="long">
+        SELECT COUNT(*) FROM chat_message
+        WHERE created_at &gt;= CURRENT_DATE - make_interval(days =&gt; #{days})
+    </select>
+
+    <select id="selectTopPages" resultType="com.zc.antifraud.stats.vo.PageStat">
+        SELECT page_path AS path, COUNT(*) AS visits
+        FROM site_visit
+        GROUP BY page_path
+        ORDER BY visits DESC, page_path
+        LIMIT 10
+    </select>
+
+    <resultMap id="dailyStatMap" type="com.zc.antifraud.stats.vo.DailyStat">
+        <result property="date" column="day"/>
+        <result property="visits" column="visits"/>
+        <result property="messages" column="messages"/>
+    </resultMap>
+
+    <select id="selectDailyTrend" resultMap="dailyStatMap">
+        SELECT d.day::date AS day,
+               COALESCE(v.visits, 0) AS visits,
+               COALESCE(m.messages, 0) AS messages
+        FROM generate_series(CURRENT_DATE - INTERVAL '13 days', CURRENT_DATE, INTERVAL '1 day') AS d(day)
+        LEFT JOIN (
+            SELECT created_at::date AS day, COUNT(*) AS visits
+            FROM site_visit
+            WHERE created_at &gt;= CURRENT_DATE - INTERVAL '13 days'
+            GROUP BY created_at::date
+        ) v ON v.day = d.day::date
+        LEFT JOIN (
+            SELECT created_at::date AS day, COUNT(*) AS messages
+            FROM chat_message
+            WHERE created_at &gt;= CURRENT_DATE - INTERVAL '13 days'
+            GROUP BY created_at::date
+        ) m ON m.day = d.day::date
+        ORDER BY d.day
+    </select>
+
+    <select id="selectUserUsages" resultType="com.zc.antifraud.stats.vo.UserUsage">
+        SELECT u.id AS user_id, u.username, u.nickname,
+               COUNT(DISTINCT v.id) AS visits,
+               COUNT(DISTINCT c.id) AS conversations,
+               COUNT(DISTINCT m.id) AS messages,
+               MAX(v.created_at) AS last_visit_at,
+               MAX(m.created_at) AS last_message_at
+        FROM app_user u
+        LEFT JOIN site_visit v ON v.user_id = u.id
+        LEFT JOIN chat_conversation c ON c.user_id = u.id
+        LEFT JOIN chat_message m ON m.conversation_id = c.id
+        GROUP BY u.id, u.username, u.nickname
+        ORDER BY last_visit_at DESC NULLS LAST, u.id DESC
+        LIMIT 50
+    </select>
+
+    <select id="selectRecentVisits" resultType="com.zc.antifraud.stats.vo.VisitRecord">
+        SELECT LEFT(v.visitor_key, 8) AS visitor_key,
+               v.user_id, u.username, u.nickname, v.page_path,
+               v.created_at AS visited_at
+        FROM site_visit v
+        LEFT JOIN app_user u ON u.id = v.user_id
+        ORDER BY v.created_at DESC
+        LIMIT 50
+    </select>
+</mapper>

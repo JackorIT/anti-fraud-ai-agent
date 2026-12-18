@@ -102,12 +102,12 @@ public class AntiFraudApp {
 
     @Resource
     private QueryRewriter queryRewriter;
-    //对话聊天和rag
+    //对话聊天和Rewrite重写 → Retrieve检索 → Augment增强 → Generate生成
     public String doChatWithRag(String message, String chatId) {
         String rewrittenMessage = queryRewriter.doQueryRewrite(message);
         ChatResponse chatResponse = chatClient
                 .prompt()// 重置系统提示
-                .user(rewrittenMessage)// 设置用户消息
+                .user(rewrittenMessage)// 设置用户重写后的消息
                 .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))// 设置会话 ID
                 .advisors(new MyLoggerAdvisor())// 添加日志记录器
                 .advisors(new QuestionAnswerAdvisor(antiFraudVectorStore))// 添加 RAG 知识库顾问

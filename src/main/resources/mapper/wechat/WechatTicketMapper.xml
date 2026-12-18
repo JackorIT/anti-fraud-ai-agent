@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zc.antifraud.wechat.mapper.WechatTicketMapper">
+
+    <insert id="insert">
+        INSERT INTO wechat_login_ticket (ticket, status, user_id, expires_at)
+        VALUES (#{ticket}, #{status}, #{userId}, #{expiresAt})
+    </insert>
+
+    <select id="selectByTicket" resultType="com.zc.antifraud.wechat.entity.WechatLoginTicket">
+        SELECT ticket, status, user_id, expires_at, created_at
+        FROM wechat_login_ticket
+        WHERE ticket = #{ticket}
+    </select>
+
+    <update id="confirm">
+        UPDATE wechat_login_ticket
+        SET status = 'CONFIRMED', user_id = #{userId}
+        WHERE ticket = #{ticket} AND status = 'PENDING' AND expires_at &gt; now()
+    </update>
+
+    <delete id="deleteByTicket">
+        DELETE FROM wechat_login_ticket WHERE ticket = #{ticket}
+    </delete>
+</mapper>
