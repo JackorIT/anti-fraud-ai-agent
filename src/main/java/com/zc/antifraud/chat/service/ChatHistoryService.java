@@ -50,6 +50,7 @@ public class ChatHistoryService {
             conversation.setAgentType(agentType);
             conversation.setMode(mode);
             try {
+                // 新增会话
                 chatConversationMapper.insert(conversation);
                 return;
             } catch (DuplicateKeyException e) {
@@ -59,7 +60,9 @@ public class ChatHistoryService {
                 }
             }
         }
+        //会话不存在或不属于当前用户时，统一按不存在处理，避免泄露其他用户的会话是否存在
         requireOwned(conversationId, userId);
+        //更新会话本次使用的对话模式，并刷新更新时间
         chatConversationMapper.updateMode(conversationId, mode);
     }
 
