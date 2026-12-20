@@ -118,7 +118,7 @@ onMounted(() => {
   flex-direction: column;
   height: 70vh;
   min-height: 600px;
-  background-color: #f5f5f5;
+  background-color: var(--bg-surface);
   border-radius: 8px;
   overflow: hidden;
   position: relative;
@@ -200,15 +200,15 @@ onMounted(() => {
 }
 
 .user-message .message-bubble {
-  background-color: #007bff;
+  background-color: var(--brand-secondary);
   color: white;
   border-bottom-right-radius: 4px;
   text-align: left;
 }
 
 .ai-message .message-bubble {
-  background-color: #e9e9eb;
-  color: #333;
+  background-color: var(--bg-subtle);
+  color: var(--text-main);
   border-bottom-left-radius: 4px;
   text-align: left;
 }
@@ -231,8 +231,8 @@ onMounted(() => {
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: white;
-  border-top: 1px solid #e0e0e0;
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
   z-index: 100;
   height: 72px; /* 固定高度 */
   box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
@@ -248,10 +248,12 @@ onMounted(() => {
 
 .input-box {
   flex-grow: 1;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 20px;
   padding: 10px 16px;
   font-size: 16px;
+  color: var(--text-main);
+  background-color: var(--bg-surface);
   resize: none;
   min-height: 20px;
   max-height: 40px; /* 限制高度 */
@@ -268,12 +270,12 @@ onMounted(() => {
 }
 
 .input-box:focus {
-  border-color: #007bff;
+  border-color: var(--brand-secondary);
 }
 
 .send-button {
   margin-left: 12px;
-  background-color: #007bff;
+  background-color: var(--brand-secondary);
   color: white;
   border: none;
   border-radius: 20px;
@@ -286,7 +288,7 @@ onMounted(() => {
 }
 
 .send-button:hover:not(:disabled) {
-  background-color: #0069d9;
+  background-color: var(--brand-primary);
 }
 
 .typing-indicator {

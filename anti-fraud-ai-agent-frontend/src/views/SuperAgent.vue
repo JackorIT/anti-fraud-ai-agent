@@ -17,7 +17,10 @@
           <div class="back-button" @click="goBack">返回</div>
         </div>
         <h1 class="title">反诈 AI 超级智能体</h1>
-        <UserMenu />
+        <div class="header-actions">
+          <ThemeToggle />
+          <UserMenu />
+        </div>
       </div>
 
       <div v-if="errorText" class="error-banner">{{ errorText }}</div>
@@ -47,6 +50,7 @@ import { useHead } from '@vueuse/head'
 import ChatRoom from '../components/ChatRoom.vue'
 import AppFooter from '../components/AppFooter.vue'
 import UserMenu from '../components/UserMenu.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 import ConversationSidebar from '../components/ConversationSidebar.vue'
 import { useConversations } from '../composables/useConversations'
 import { chatWithAntiFraudManus } from '../api'
@@ -237,7 +241,7 @@ onBeforeUnmount(stopStream)
   display: flex;
   align-items: flex-start;
   min-height: 100vh;
-  background-color: #f9fbff;
+  background-color: var(--bg-page);
 }
 
 .chat-main {
@@ -266,6 +270,12 @@ onBeforeUnmount(stopStream)
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .sidebar-toggle {

@@ -26,13 +26,13 @@ public class AntiFraudRagCustomAdvisorFactory {
                 .eq("category", category)
                 .build();
         // 创建文档检索器
-        DocumentRetriever documentRetriever = VectorStoreDocumentRetriever.builder()
+        DocumentRetriever documentRetriever = VectorStoreDocumentRetriever.builder()// 向量存储文档检索器
                 .vectorStore(vectorStore)// 向量存储
                 .filterExpression(expression) // 过滤条件
                 .similarityThreshold(0.5) // 相似度阈值
                 .topK(3) // 返回文档数量
                 .build();
-        return RetrievalAugmentationAdvisor.builder()
+        return RetrievalAugmentationAdvisor.builder()// 创建检索增强顾问
                 .documentRetriever(documentRetriever)// 文档检索器
                 .queryAugmenter(AntiFraudContextualQueryAugmenterFactory.createInstance())// 查询增强器
                 .build();

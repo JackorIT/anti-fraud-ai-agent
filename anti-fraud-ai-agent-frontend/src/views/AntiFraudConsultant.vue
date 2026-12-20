@@ -17,7 +17,10 @@
           <div class="back-button" @click="goBack">返回</div>
         </div>
         <h1 class="title">反诈 AI 知识顾问</h1>
-        <UserMenu />
+        <div class="header-actions">
+          <ThemeToggle />
+          <UserMenu />
+        </div>
       </div>
 
       <div class="mode-tabs">
@@ -52,6 +55,7 @@ import { useHead } from '@vueuse/head'
 import ChatRoom from '../components/ChatRoom.vue'
 import AppFooter from '../components/AppFooter.vue'
 import UserMenu from '../components/UserMenu.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 import ConversationSidebar from '../components/ConversationSidebar.vue'
 import { useConversations } from '../composables/useConversations'
 import { chatWithAntiFraudConsultant, chatWithAntiFraudRag } from '../api'
@@ -187,7 +191,7 @@ onBeforeUnmount(stopStream)
   display: flex;
   align-items: flex-start;
   min-height: 100vh;
-  background-color: #f0f4f8;
+  background-color: var(--bg-page);
 }
 
 .chat-main {
@@ -216,6 +220,12 @@ onBeforeUnmount(stopStream)
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .sidebar-toggle {
@@ -251,16 +261,16 @@ onBeforeUnmount(stopStream)
   justify-content: center;
   gap: 12px;
   padding: 12px;
-  background: #fff;
-  border-bottom: 1px solid #e0e0e0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .mode-tabs button {
   padding: 8px 24px;
-  border: 1px solid #2471a3;
+  border: 1px solid var(--brand-secondary);
   border-radius: 20px;
-  background: #fff;
-  color: #2471a3;
+  background: var(--bg-surface);
+  color: var(--brand-secondary);
   cursor: pointer;
   font-size: 14px;
   transition: all 0.2s;

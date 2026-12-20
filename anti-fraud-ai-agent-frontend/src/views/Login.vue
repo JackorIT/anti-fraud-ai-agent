@@ -177,7 +177,7 @@ const submit = async () => {
 .login-card {
   width: 100%;
   max-width: 400px;
-  background: #fff;
+  background: var(--bg-surface);
   border-radius: 16px;
   padding: 32px 28px 24px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
@@ -206,7 +206,7 @@ const submit = async () => {
 
 .tabs {
   display: flex;
-  background: #f2f5f8;
+  background: var(--bg-subtle);
   border-radius: 10px;
   padding: 4px;
   margin-bottom: 20px;
@@ -218,13 +218,13 @@ const submit = async () => {
   background: transparent;
   padding: 9px 0;
   font-size: 15px;
-  color: #666;
+  color: var(--text-muted);
   border-radius: 8px;
 }
 
 .tabs button.active {
-  background: #fff;
-  color: #1a5276;
+  background: var(--bg-surface);
+  color: var(--brand-primary);
   font-weight: bold;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
@@ -244,7 +244,7 @@ const submit = async () => {
 
 .field-label {
   font-size: 13px;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .field-label i {
@@ -253,10 +253,12 @@ const submit = async () => {
 }
 
 .field input {
-  border: 1px solid #dcdfe4;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 11px 12px;
   font-size: 15px;
+  color: var(--text-main);
+  background: var(--bg-surface);
   outline: none;
   transition: border-color 0.2s;
   width: 100%;

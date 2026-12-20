@@ -34,10 +34,10 @@ const currentYear = computed(() => new Date().getFullYear())
 
 <style scoped>
 .app-footer {
-  background-color: #fff;
+  background-color: var(--bg-surface);
   padding: 40px 0 20px;
-  color: #666;
-  border-top: 1px solid #eee;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
   width: 100%;
   margin-top: auto;
   position: relative;
@@ -63,13 +63,13 @@ const currentYear = computed(() => new Date().getFullYear())
 .footer-logo h3 {
   font-size: 1.25rem;
   margin-bottom: 15px;
-  color: #1a5276;
+  color: var(--brand-primary);
 }
 
 .footer-section h4 {
   font-size: 1rem;
   margin-bottom: 15px;
-  color: #333;
+  color: var(--text-main);
 }
 
 .footer-links {
@@ -79,13 +79,13 @@ const currentYear = computed(() => new Date().getFullYear())
 
 .footer-links a {
   margin-bottom: 10px;
-  color: #666;
+  color: var(--text-muted);
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .footer-links a:hover {
-  color: #2471a3;
+  color: var(--brand-secondary);
 }
 
 .footer-bottom {

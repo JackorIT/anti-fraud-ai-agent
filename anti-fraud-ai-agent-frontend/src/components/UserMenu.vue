@@ -77,7 +77,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
   gap: 8px;
   background: transparent;
   border: none;
-  color: #333;
+  color: var(--text-main);
   font-size: 14px;
   padding: 4px;
 }
@@ -111,10 +111,10 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
   top: calc(100% + 8px);
   right: 0;
   min-width: 180px;
-  background: #fff;
-  border: 1px solid #e5e5e5;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   padding: 8px;
   z-index: 100;
 }
@@ -122,8 +122,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
 .dropdown-username {
   padding: 8px 10px;
   font-size: 13px;
-  color: #888;
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--border-color);
   margin-bottom: 6px;
   word-break: break-all;
 }

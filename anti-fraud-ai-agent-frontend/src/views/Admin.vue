@@ -3,7 +3,10 @@
     <div class="header">
       <div class="back-button" @click="router.push('/')">返回</div>
       <h1 class="title">站点访问统计</h1>
-      <UserMenu />
+      <div class="header-actions">
+        <ThemeToggle />
+        <UserMenu />
+      </div>
     </div>
 
     <main class="content">
@@ -120,6 +123,7 @@ import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import AppFooter from '../components/AppFooter.vue'
 import UserMenu from '../components/UserMenu.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 import { fetchAdminStats } from '../api'
 
 useHead({ title: '后台统计 - 反诈 AI 超级智能体平台' })
@@ -186,7 +190,7 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: #f3f6fa;
+  background: var(--bg-page);
 }
 
 .header {
@@ -197,6 +201,12 @@ onMounted(load)
   padding: 16px 24px;
   background: linear-gradient(135deg, #1a5276, #2471a3);
   color: #fff;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .back-button {
@@ -233,13 +243,13 @@ onMounted(load)
 
 .section-title {
   font-size: 18px;
-  color: #1f3352;
+  color: var(--text-main);
   margin: 0 0 6px;
 }
 
 .hint {
   font-size: 13px;
-  color: #7a8699;
+  color: var(--text-muted);
   margin: 0;
   line-height: 1.6;
 }
@@ -277,35 +287,35 @@ onMounted(load)
 }
 
 .card {
-  background: #fff;
+  background: var(--bg-surface);
   border-radius: 12px;
   padding: 18px;
-  box-shadow: 0 2px 10px rgba(31, 51, 82, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 .card-label {
   font-size: 13px;
-  color: #7a8699;
+  color: var(--text-muted);
 }
 
 .card-value {
   font-size: 30px;
   font-weight: 700;
-  color: #1a5276;
+  color: var(--brand-primary);
   margin: 8px 0 4px;
 }
 
 .card-hint {
   font-size: 12px;
-  color: #9aa5b5;
+  color: var(--text-faint);
 }
 
 .panel {
-  background: #fff;
+  background: var(--bg-surface);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 10px rgba(31, 51, 82, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 .panel-header {
@@ -320,7 +330,7 @@ onMounted(load)
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #7a8699;
+  color: var(--text-muted);
 }
 
 .legend-item {
@@ -384,7 +394,7 @@ onMounted(load)
 
 .bar-label {
   font-size: 11px;
-  color: #9aa5b5;
+  color: var(--text-faint);
   white-space: nowrap;
 }
 
@@ -398,17 +408,17 @@ onMounted(load)
 .page-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .page-table th {
-  color: #7a8699;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
 .path-cell {
   word-break: break-all;
-  color: #2471a3;
+  color: var(--brand-secondary);
 }
 
 .table-scroll {
@@ -426,28 +436,28 @@ onMounted(load)
 .detail-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
 }
 
 .detail-table th {
-  color: #7a8699;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
 .user-cell {
-  color: #1f3352;
+  color: var(--text-main);
   font-weight: 500;
 }
 
 .sub-cell {
-  color: #9aa5b5;
+  color: var(--text-faint);
   font-size: 12px;
   margin-top: 2px;
 }
 
 .empty {
-  color: #9aa5b5;
+  color: var(--text-faint);
   font-size: 14px;
   margin: 8px 0 0;
 }

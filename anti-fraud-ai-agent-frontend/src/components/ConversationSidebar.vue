@@ -63,8 +63,8 @@ const formatDate = value => {
 .conversation-sidebar {
   width: 250px;
   flex-shrink: 0;
-  background: #fff;
-  border-right: 1px solid #e6ebf0;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-color);
   height: 100vh;
   position: sticky;
   top: 0;
@@ -77,7 +77,7 @@ const formatDate = value => {
   align-items: center;
   gap: 8px;
   padding: 16px 14px;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .new-chat-button {
@@ -112,7 +112,7 @@ const formatDate = value => {
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-faint);
   font-size: 13px;
   padding: 32px 0;
 }
@@ -126,17 +126,17 @@ const formatDate = value => {
 }
 
 .conversation-item:hover {
-  background: #f4f7fa;
+  background: var(--bg-subtle);
 }
 
 .conversation-item.active {
-  background: #eaf2f8;
-  border-color: #cfe0ec;
+  background: var(--bg-subtle);
+  border-color: var(--brand-secondary);
 }
 
 .conversation-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-main);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -148,11 +148,11 @@ const formatDate = value => {
   gap: 8px;
   margin-top: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-faint);
 }
 
 .mode-badge {
-  background: #eef6ee;
+  background: rgba(39, 174, 96, 0.12);
   color: #4a8a4a;
   border-radius: 4px;
   padding: 1px 6px;
