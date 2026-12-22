@@ -9,14 +9,16 @@
 - **反诈 AI 知识顾问**：多轮对话 + RAG 知识库问答 + 结构化风险评估报告
 - **ReAct 超级智能体**：自主推理并调用工具（联网搜索、网页抓取、PDF 生成）完成任务
 
-> 本项目为个人学习项目，已在阿里云公网部署，包含完整的生产环境安全加固。
 
 ## 界面预览
 
-<!-- 将截图放到 docs/screenshots/ 目录后取消注释
-![知识顾问](docs/screenshots/advisor.png)
-![超级智能体](docs/screenshots/manus.png)
--->
+**主页**
+![index.png](src/main/resources/photo/index.png)
+**反诈AI知识顾问**
+![advisor.png](src/main/resources/photo/advisor.png)
+**反诈AI超级智能体**
+![manus.png](src/main/resources/photo/manus.png)
+
 
 ## 整体架构
 
