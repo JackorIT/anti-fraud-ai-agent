@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>反诈 AI 超级智能体项目 · 面试问答</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5f6f8; color: #24292f; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; line-height: 1.8; }
+  nav.toc { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; overflow-y: auto; background: #1a5276; color: #d6eaf8; padding: 18px 14px 40px; }
+  nav.toc h2 { margin: 0 0 12px; padding: 0; background: none; border: none; color: #fff; font-size: 16px; }
+  nav.toc a { display: block; color: #d6eaf8; text-decoration: none; font-size: 13px; line-height: 1.5; padding: 3px 8px; border-radius: 4px; }
+  nav.toc a.sec { margin-top: 10px; font-weight: bold; color: #fff; }
+  nav.toc a:hover { background: #2471a3; }
+  main { margin-left: 300px; padding: 32px 40px 80px; }
+  .page { max-width: 980px; margin: 0 auto; background: #fff; padding: 32px 40px 60px; border-radius: 8px; }
+  h1 { border-bottom: 2px solid #1a5276; padding-bottom: 10px; margin-top: 0; }
+  h2 { margin-top: 56px; padding: 8px 14px; background: #eaf2f8; border-left: 5px solid #1a5276; border-radius: 4px; }
+  h3 { margin-top: 36px; color: #1a5276; }
+  p { margin: 12px 0; }
+  blockquote { margin: 16px 0; padding: 8px 16px; background: #f6f8fa; border-left: 4px solid #95a5a6; color: #555; }
+  blockquote p { margin: 2px 0; }
+  code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.93em; }
+  ul { padding-left: 24px; }
+  li { margin: 6px 0; }
+  .label { color: #1a5276; font-weight: bold; }
+  .diagram-title { margin: 20px 0 6px; color: #555; font-size: 14px; }
+  pre.mermaid { background: #fafbfc; border: 1px solid #e1e4e8; border-radius: 8px; padding: 16px; margin: 0 0 8px; text-align: center; overflow-x: auto; }
+  #warn { display: none; margin: 12px 0; padding: 10px 14px; background: #fdedec; border: 1px solid #f5b7b1; border-radius: 6px; color: #c0392b; }
+  @media (max-width: 1100px) { nav.toc { display: none; } main { margin-left: 0; padding: 16px; } .page { padding: 20px; } }
+</style>
+</head>
+<body>
+
+<nav class="toc">
+  <h2>反诈 AI 超级智能体项目 · 面试问答</h2>
+  <div id="toc"></div>
+</nav>
+
+<main>
+<div class="page">
+<div id="warn">流程图渲染库没有加载成功（需要联网）。正文可以正常阅读，刷新页面或更换网络后再试。</div>
+
+<h1 id="top">反诈 AI 超级智能体项目 · 面试问答</h1>
+
+<blockquote>
+<p>依据简历中「反诈 AI 超级智能体」项目的工作内容整理，按简历条目顺序分组。</p>
+<p>答案以项目当前代码的实际实现为准；与简历表述有出入的地方，单独在文末「面试前必须准备的事」中说明。</p>
+<p>流程图使用 Mermaid 绘制，需要联网加载渲染库。</p>
+</blockquote>
+
+<h2 id="s1">一、整体设计</h2>
+
+<h3 id="q1">1. 用一分钟介绍一下这个项目</h3>
+<p><span class="label">考察点</span>：表达能力、是否真正理解自己做的东西。</p>
+<p><span class="label">参考答案</span>：这是一个面向电信网络诈骗防范场景的 AI 应用，基于 Spring Boot 3 和 Spring AI 开发，接入 DeepSeek 大模型。它有两种使用形态：一种是「反诈知识顾问」，支持多轮对话，并且能基于反诈知识库做检索增强问答；另一种是「反诈超级智能体」，采用 ReAct 模式自主推理，可以调用联网搜索、网页抓取、PDF 生成等工具完成多步任务。前后端通过 SSE 流式输出，使用 Docker 加 Nginx 部署。</p>
+<p class="diagram-title">整体架构：</p>
+<pre class="mermaid">
+flowchart LR
+    U["用户（浏览器）"] --> N["Nginx&lt;br/&gt;前端容器"]
+    N -->|"页面"| U
+    N -->|"/api 请求"| B["后端&lt;br/&gt;Spring Boot + Spring AI"]
+    B &lt;-->|"ChatClient"| M["DeepSeek 大模型"]
+    B --> A1["反诈知识顾问&lt;br/&gt;多轮对话 + RAG"]
+    B --> A2["反诈超级智能体&lt;br/&gt;ReAct + 工具调用"]
+    A1 --> V[("PGvector 向量库")]
+    A2 --> T["7 种工具&lt;br/&gt;搜索 / 抓取 / PDF 等"]
+    B -->|"SSE 流式输出"| N
+    style A1 fill:#1a5276,color:#fff
+    style A2 fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q2">2. 为什么做成两种形态，而不是只用智能体</h3>
+<p><span class="label">考察点</span>：技术选型思路。</p>
+<p><span class="label">参考答案</span>：两类需求特点不同。咨询类问题（比如「冒充公检法有哪些特征」）知识库里就有答案，用 RAG 回答更快、更稳定，还能溯源到具体文档。另一类任务需要实时信息或多步操作（比如搜索最新案例、生成一份报告），才需要智能体。智能体一次任务要多次调用模型，耗时和成本都高，执行路径也不完全可控，所以能用 RAG 解决的问题就不上智能体。</p>
+
+<h2 id="s2">二、模型接入</h2>
+
+<h3 id="q3">3. 为什么选 DeepSeek？ChatModel 抽象是怎么做到可切换模型的</h3>
+<p><span class="label">考察点</span>：对 Spring AI 架构的理解。</p>
+<p><span class="label">参考答案</span>：选 DeepSeek 主要看中它兼容 OpenAI 协议、价格低，并且支持函数调用。在代码里，应用层只依赖 Spring AI 的 <code>ChatModel</code> 接口和 <code>ChatClient</code>，不直接依赖任何厂商 SDK，厂商差异由 starter 封装。要换成通义千问或 Ollama，只需要更换 starter 和配置，业务代码不用改。需要注意的是不同模型的工具调用能力有差异，所以模型选项我用的是与厂商无关的 <code>ToolCallingChatOptions</code>，而不是某一家的选项类。</p>
+
+<h3 id="q4">4. 演示模式是怎么实现的</h3>
+<p><span class="label">考察点</span>：Spring 条件装配。</p>
+<p><span class="label">参考答案</span>：通过配置开关 <code>app.mock-mode</code> 控制。只有设为 <code>true</code> 时，<code>MockChatModel</code> 才会被注册成 Bean，它实现了 <code>ChatModel</code> 接口，返回固定的演示内容，不发起任何网络请求。默认情况下这个开关是关闭的，由 starter 自动配置真实模型。向量模型由 <code>EmbeddingModelConfig</code> 按配置开关 <code>app.embedding</code> 决定：设为 <code>dashscope</code> 时接入阿里云百炼的向量模型，否则使用本地实现的 <code>HashEmbeddingModel</code> 兜底。这样在没有 API Key 的环境里也能启动和演示。</p>
+
+<h2 id="s3">三、对话记忆</h2>
+
+<h3 id="q5">5. 多轮对话记忆是怎么实现的</h3>
+<p><span class="label">考察点</span>：ChatMemory 与 Advisor。</p>
+<p><span class="label">参考答案</span>：用 <code>MessageWindowChatMemory</code> 按会话 ID 保存消息，最多保留最近 20 条。请求时通过 <code>MessageChatMemoryAdvisor</code> 在调用模型之前把历史消息插入提示词。会话 ID 由前端为每个会话生成 UUID，后端通过 Advisor 的参数传进去，这样不同用户的对话互不干扰。</p>
+<p class="diagram-title">一次带记忆的请求：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant F as 前端
+    participant A as AntiFraudApp
+    participant AD as MessageChatMemoryAdvisor
+    participant CM as ChatMemory
+    participant L as 大模型
+    F->>A: 提问 + chatId
+    A->>AD: 发起请求（携带 chatId）
+    AD->>CM: 按 chatId 读取历史消息
+    CM-->>AD: 最近 20 条
+    AD->>L: 系统提示 + 历史消息 + 本次提问
+    L-->>AD: 模型回复
+    AD->>CM: 保存本次提问与回复
+    AD-->>A: 回复
+    A-->>F: SSE 流式返回
+</pre>
+
+<h3 id="q6">6. 为什么用滑动窗口，窗口设 20 条够吗</h3>
+<p><span class="label">考察点</span>：是否理解取舍。</p>
+<p><span class="label">参考答案</span>：滑动窗口实现简单，能严格控制上下文长度，避免超出模型的 token 限制，也控制了调用成本。缺点是长对话里早期的信息会被丢掉。20 条对反诈咨询这类「几轮内说清问题」的对话基本够用。如果场景需要更长的记忆，可以换成按 token 数截断的 <code>TokenWindowChatMemory</code>，或者对早期对话做摘要，只保留关键信息。</p>
+
+<h3 id="q7">7. 服务重启后记忆会丢失吗，怎么解决</h3>
+<p><span class="label">考察点</span>：持久化方案。</p>
+<p><span class="label">参考答案</span>：不会丢。记忆通过 <code>ChatMemoryRepository</code> 接口存取，项目实现了基于 Kryo 序列化的 <code>FileBasedChatMemoryRepository</code>，每个会话的消息列表序列化后保存为一个本地文件，重启后按会话 ID 读取即可恢复上下文，上层只依赖接口，换成数据库或 Redis 实现不用改业务代码。实现时注意了三点：写入先写临时文件再原子替换，避免写到一半退出导致文件损坏；会话 ID 来自前端参数，只允许字母、数字、下划线和连字符直接作为文件名，其余的改用 SHA-256 值，防止路径穿越；文件读取或反序列化失败时按空会话处理并记录告警，不让对话报错。局限是文件存储不适合多实例部署，也没有过期清理，生产上更合适的做法是存到数据库或 Redis。</p>
+
+<h2 id="s4">四、RAG 知识库</h2>
+
+<h3 id="q8">8. 讲一下知识库问答的完整流程</h3>
+<p><span class="label">考察点</span>：RAG 基本功。</p>
+<p><span class="label">参考答案</span>：分两段。离线阶段：把 Markdown 知识库文档用 <code>MarkdownDocumentReader</code> 切分成文档片段，加上来源文件名等元信息，调用向量模型转成向量，存入向量库。在线阶段：用户提问后先做查询重写，再由 <code>QuestionAnswerAdvisor</code> 把改写后的问题转成向量去检索，把最相近的文档片段和问题一起拼进提示词交给模型，模型基于这些资料作答。</p>
+<p class="diagram-title">离线与在线两个阶段：</p>
+<pre class="mermaid">
+flowchart TD
+    subgraph OFF["离线阶段（后端启动时执行一次）"]
+        D1["Markdown 知识库文档"] --> D2["MarkdownDocumentReader&lt;br/&gt;切分 + 标注元信息"]
+        D2 --> D3["向量模型&lt;br/&gt;文本 → 向量"]
+        D3 --> D4[("PGvector 向量库")]
+    end
+    subgraph ON["在线阶段（每次提问）"]
+        Q1["用户提问"] --> Q2["查询重写"]
+        Q2 --> Q3["QuestionAnswerAdvisor&lt;br/&gt;问题 → 向量 → 检索"]
+        Q3 --> Q4["取回最相近的文档片段"]
+        Q4 --> Q5["拼进提示词&lt;br/&gt;资料 + 问题"]
+        Q5 --> Q6["调用大模型"]
+        Q6 --> Q7["基于资料作答"]
+    end
+    D4 -.->|"被检索"| Q3
+    style D4 fill:#1a5276,color:#fff
+    style Q3 fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q9">9. 文档是怎么切分的，为什么按分隔线切</h3>
+<p><span class="label">考察点</span>：切分策略。</p>
+<p><span class="label">参考答案</span>：知识库文档里每一条知识用分隔线隔开，一条就是一个完整的知识点，所以按分隔线切分能保证每个片段语义完整。同时配置了不保留代码块和引用块，减少噪声。如果文档是长篇连续的文本，按分隔线切就不适用了，需要按 token 数切分并设置重叠，避免把一句话从中间切断。</p>
+
+<h3 id="q10">10. 向量模型用的是什么，为什么不用 DeepSeek 的</h3>
+<p><span class="label">考察点</span>：向量模型与降级设计。</p>
+<p><span class="label">参考答案</span>：对话用的是 DeepSeek，但它不提供向量接口，所以向量模型单独接入。项目通过配置开关 <code>app.embedding</code> 选择向量模型：接阿里云百炼的 <code>text-embedding-v4</code>，输出 1536 维向量；没有配置 Key 时用本地实现的 <code>HashEmbeddingModel</code> 兜底，它按单字和相邻两个字做哈希得到向量，只能做字面匹配，不具备语义理解。选择百炼是因为它是云端接口，不需要在服务器上额外运行模型，对话和向量也可以各用各的模型。实现上有一个细节：向量库在应用启动时全量入库，向量模型一旦不可用整个应用都起不来，所以入库前会先试算一次并校验维度，失败时回退为哈希向量并打印告警，保证应用可以启动。</p>
+
+<h3 id="q10b">10-2. 向量库用的什么，为什么选它</h3>
+<p><span class="label">考察点</span>：向量数据库基础。</p>
+<p><span class="label">参考答案</span>：用的是 PGvector，PostgreSQL 的向量扩展。选它是因为关系型和向量检索可以在同一个数据库里完成，省去单独维护一套向量库。索引用 HNSW，查询速度快、召回率高，适合这种中小规模的数据；距离用余弦距离，关注的是向量方向而不是长度。每个向量 1536 维。项目里还保留了内存版向量库，通过配置开关可以切换，方便没有数据库的环境调试。</p>
+
+<h3 id="q11">11. 向量表里的数据每次启动都会重新加载吗</h3>
+<p><span class="label">考察点</span>：工程细节。</p>
+<p><span class="label">参考答案</span>：会。现在知识库是从 Markdown 文件全量加载的，所以每次启动时先清空向量表再重新入库，保证数据库内容和文件一致，也不会因为反复重启累积重复数据。如果以后数据量大，或者需要支持动态上传文档，就要改成增量更新：新文档入库、删除的文档同步删除。</p>
+
+<h3 id="q12">12. 为什么要做查询重写</h3>
+<p><span class="label">考察点</span>：检索优化。</p>
+<p><span class="label">参考答案</span>：用户的话通常不适合直接拿去做向量检索。真实提问往往很长、很口语化，夹带寒暄和背景，核心语义被稀释，和知识库里简短的条目对不上。查询重写就是在检索前先让模型把问题改写成一条简短、聚焦的检索查询。代价是多一次模型调用，而且模型偶尔会把意思改偏，所以问题本身很短很明确时收益不大。另外，追问时「这个该怎么防」这类指代不清的问题，需要重写器结合历史对话才能补全，当前的重写器还没有带会话记忆。</p>
+<p class="diagram-title">查询重写前后的对比：</p>
+<pre class="mermaid">
+flowchart LR
+    A["用户原话&lt;br/&gt;「你好，我刚接到个电话说是警察，&lt;br/&gt;让我把钱转到安全账户，这靠谱吗」"]
+    --> B["大模型改写"]
+    --> C["检索查询&lt;br/&gt;「冒充公检法 安全账户 转账」"]
+    --> D["向量检索"]
+    --> E["命中知识库条目&lt;br/&gt;「冒充公检法诈骗：&lt;br/&gt;要求转账到安全账户」"]
+    style B fill:#1a5276,color:#fff
+    style C fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q13">13. 如果检索不准，你会怎么优化</h3>
+<p><span class="label">考察点</span>：排查和优化思路。</p>
+<p><span class="label">参考答案</span>：按链路逐段排查。先看切分是否合理，片段是不是语义完整的；再看向量模型的质量；检索环节可以调 topK 和相似度阈值，或者用元信息做过滤，只检索某个分类下的文档；还可以做混合检索，把关键词检索和向量检索的结果合并，再对候选结果做一次重排。最后看提示词，是否明确要求模型只依据资料回答、资料不足时如实说明。</p>
+
+<h3 id="q13a">13-1. 模型编排在项目里是怎么做的</h3>
+<p><span class="label">考察点</span>：是否理解 RAG 是多个组件按顺序协作、并且会多次调用模型的流程。</p>
+<p><span class="label">参考答案</span>：项目用 Spring AI 的 Advisor 链做编排。一次知识库问答（<code>doChatWithRag</code>）会调用两次大模型。第一次在检索之前：<code>QueryRewriter</code> 用 <code>RewriteQueryTransformer</code> 让模型把口语化提问改写成适合检索的查询。第二次在检索之后：改写后的查询交给 <code>ChatClient</code>，由 Advisor 链依次处理。<code>MessageChatMemoryAdvisor</code> 先把当前会话的历史消息补进提示词，<code>MyLoggerAdvisor</code> 记录请求和响应日志，<code>QuestionAnswerAdvisor</code> 把查询向量化、到向量库检索、再把检索到的片段和问题一起拼进提示词，最后调用模型生成回答。这几个 Advisor 的 <code>order</code> 都是 0，所以按注册顺序执行。查询重写的代价是多一次模型调用，换来的是检索更容易命中。除了主流程，项目里还有两种已经写好但没有接入主流程的编排：一是 <code>AntiFraudRagCustomAdvisorFactory</code>，用 <code>RetrievalAugmentationAdvisor</code> 把检索器和上下文增强器组合在一起；二是 <code>MultiQueryExpanderDemo</code>，让模型把一个问题扩写成 3 个查询。超级智能体的 ReAct 循环是另一类编排，见第六节。</p>
+<p class="diagram-title">一次知识库问答的编排流程（深色为调用大模型的步骤）：</p>
+<pre class="mermaid">
+flowchart TD
+    U["用户提问"] --> RW["第 1 次调用模型<br/>QueryRewriter 查询重写"]
+    RW --> Q["改写后的检索查询"]
+    Q --> CH["ChatClient<br/>Advisor 链按注册顺序执行"]
+    CH --> A1["MessageChatMemoryAdvisor<br/>补入当前会话的历史消息"]
+    A1 --> A2["MyLoggerAdvisor<br/>记录请求与响应日志"]
+    A2 --> A3["QuestionAnswerAdvisor<br/>查询向量化，到向量库检索，<br/>把资料和问题拼进提示词"]
+    A3 -->|"向量检索"| V[("PGvector 向量库")]
+    A3 --> GEN["第 2 次调用模型<br/>依据资料生成回答"]
+    GEN --> OUT["返回回答<br/>SSE 流式输出"]
+    style RW fill:#1a5276,color:#fff
+    style GEN fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q13b">13-2. 召回率是怎么考虑的，有没有评估</h3>
+<p><span class="label">考察点</span>：是否理解召回率的含义、哪些环节会影响它，以及能否如实说明评估情况。</p>
+<p><span class="label">参考答案</span>：召回率指「应该被检索到的相关片段中，实际被取回来的比例」。项目目前没有做量化的召回率评估，没有整理带标准答案的测试集，效果以人工验证为主，这一点要如实说明。项目里和召回率相关的做法有三处。第一是查询重写：用户原话往往冗长、口语化，直接向量化会和知识库条目对不上，改写成聚焦的查询后再检索，更容易命中。第二是向量库和切分：PGvector 使用 HNSW 索引和余弦距离，HNSW 属于近似检索，用少量召回率的损失换取查询速度，在中小规模数据上召回率接近精确检索，这是它原理上的特点，项目里没有实测；知识库按分隔线切分，每个片段是一个完整的知识点，避免相关内容被切断后漏掉。第三是多查询扩展：<code>MultiQueryExpanderDemo</code> 让模型把一个问题改写成 3 个不同说法的查询，用来覆盖不同的表达方式，这部分只是演示，没有接入主流程。需要区分的是，相似度阈值和分类过滤提升的是准确率，也就是不取回无关内容，设置得越严格，召回率反而越低。如果后续要量化，做法是整理一批典型问题，标注每个问题应该命中哪些文档，计算 Recall@K，再用它比较不同 topK、阈值和检索策略的效果。</p>
+<p class="diagram-title">检索链路上影响召回率的环节（虚线框有代码，但未接入主流程）：</p>
+<pre class="mermaid">
+flowchart LR
+    D["文档切分<br/>按分隔线切，片段语义完整"] --> S[("向量库<br/>HNSW 索引")]
+    U["用户原话"] --> RW["查询重写<br/>让查询更容易命中"]
+    RW --> E["查询向量化"]
+    E --> R["向量检索<br/>取回最相近的片段"]
+    S --> R
+    R --> P["拼入提示词"]
+    RW -.-> X["多查询扩展<br/>1 个问题扩成 3 个查询"]
+    X -.-> E
+    P -.-> F["相似度阈值、分类过滤<br/>减少无关内容，设置过严会降低召回率"]
+    F -.-> G["提示词中的资料"]
+    EV["评估：整理问题并标注应命中的文档<br/>计算 Recall@K<br/>项目尚未做"] -.-> R
+    classDef todo stroke-dasharray: 5 5,fill:#f6f8fa,color:#555
+    class X,F,EV todo
+    style RW fill:#1a5276,color:#fff
+    style R fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q13c">13-3. topN 是怎么设置的，topK 和相似度阈值怎么取舍</h3>
+<p><span class="label">考察点</span>：检索参数的取舍。</p>
+<p><span class="label">参考答案</span>：topN 在代码里叫 topK，指一次检索最多取回多少个文档片段。项目里有两种配置。主流程的 <code>doChatWithRag</code> 直接 <code>new QuestionAnswerAdvisor(antiFraudVectorStore)</code>，没有指定检索参数，用的是 Spring AI 1.0.0 中 <code>SearchRequest</code> 的默认值：topK 为 4，相似度阈值为 0，也就是不做相似度过滤，固定取回最相近的 4 条。另一处在 <code>AntiFraudRagCustomAdvisorFactory</code>，用 <code>VectorStoreDocumentRetriever</code> 显式设置了 topK 为 3、相似度阈值 0.5，并加上按 <code>category</code> 元信息的过滤，这一版目前没有接入主流程。两者的取舍是这样的：topK 调大能取回更多资料，召回率更高，但无关内容会挤进提示词，增加 token 消耗，也可能干扰模型；调小则更聚焦，但相关内容排在后面时会被漏掉。相似度阈值的作用是挡掉相似度太低的片段，避免知识库里没有相关内容时仍然强行取回几条。主流程的阈值是 0，不会过滤任何片段，即使知识库里没有相关内容，也会取回最相近的 4 条，只能依靠提示词中「资料里没有答案就如实告知」的约束来兜底；自定义版本则在检索结果为空时输出固定话术，引导用户拨打 96110。另外要注意，默认的向量模型是本地哈希向量，它的相似度分布和真实向量模型不同，0.5 这个阈值需要在切换到 <code>dashscope</code> 向量模型后重新验证。</p>
+<p class="diagram-title">检索时阈值和 topK 的作用顺序：</p>
+<pre class="mermaid">
+flowchart LR
+    Q["改写后的查询"] --> E["查询向量化"]
+    E --> ALL["向量库中的全部片段<br/>分别计算与查询的余弦相似度"]
+    ALL -->|"阈值过滤<br/>低于相似度阈值的丢弃"| KEEP["达到阈值的片段"]
+    KEEP -->|"取前 topK 条<br/>按相似度从高到低"| TOP["进入提示词的资料"]
+    TOP --> LLM["大模型依据资料生成回答"]
+    KEEP -.->|"没有片段达到阈值"| EMPTY["自定义版本<br/>输出兜底话术，引导拨打 96110"]
+    style TOP fill:#1a5276,color:#fff
+</pre>
+<p>两处配置的对比：</p>
+<ul>
+  <li><strong>主流程</strong>（<code>QuestionAnswerAdvisor</code> 默认参数）：topK 为 4，相似度阈值为 0，无过滤条件，已接入线上问答。</li>
+  <li><strong>自定义版本</strong>（<code>AntiFraudRagCustomAdvisorFactory</code>）：topK 为 3，相似度阈值 0.5，按 <code>category</code> 过滤，检索为空时输出兜底话术，尚未接入主流程。</li>
+</ul>
+
+<h2 id="s5">五、工具调用与 MCP</h2>
+
+<h3 id="q14">14. 用 @Tool 注解的工具，模型是怎么「看到」并调用的</h3>
+<p><span class="label">考察点</span>：Tool Calling 原理。</p>
+<p><span class="label">参考答案</span>：启动时用 <code>ToolCallbacks.from</code> 扫描工具类，把带 <code>@Tool</code> 注解的方法转换成 <code>ToolCallback</code>，方法的描述和参数描述会被转成 JSON Schema。每次请求时，这些工具定义连同消息一起发给模型，模型根据描述决定是否调用、调用哪个、传什么参数，然后返回工具名称和 JSON 格式的参数。程序执行工具后，把结果作为工具消息追加到上下文，再调用一次模型，模型根据结果组织最终回答。</p>
+<p class="diagram-title">一次工具调用的完整过程：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant S as Spring 启动
+    participant C as ChatClient
+    participant L as 大模型
+    participant M as ToolCallingManager
+    participant T as 工具方法
+    S->>T: ToolCallbacks.from 扫描 @Tool 方法
+    Note over S,T: 生成工具定义：名称、描述、参数 JSON Schema
+    C->>L: 消息 + 工具定义
+    L-->>C: tool_calls：工具名 + JSON 参数
+    C->>M: 执行工具调用
+    M->>T: 反射调用，参数反序列化
+    T-->>M: 返回结果
+    M-->>C: 完整对话记录（含工具结果）
+    C->>L: 消息 + 工具结果
+    L-->>C: 最终回答
+</pre>
+
+<h3 id="q15">15. 工具的描述重要吗</h3>
+<p><span class="label">考察点</span>：提示词工程意识。</p>
+<p><span class="label">参考答案</span>：非常重要。模型完全依靠方法描述和参数描述来判断该不该用这个工具，描述写得含糊，模型就会选错工具或者不用。好的描述要写清楚「什么场景下使用」，而不只是重复方法名。参数也要说明格式和示例，否则模型传的参数容易不合法。</p>
+
+<h3 id="q16">16. MCP 是什么，为什么要用它</h3>
+<p><span class="label">考察点</span>：协议层认知。</p>
+<p><span class="label">参考答案</span>：MCP 是模型上下文协议，它把「工具怎么提供给模型」标准化了。原来每个应用接入每个工具都要单独写一遍，有了 MCP，工具方开发一次，任何支持协议的 AI 应用都能直接用。Spring AI 里开发 MCP Server 和写普通工具类的方式基本一样，也是用 <code>@Tool</code> 注解，再通过 <code>ToolCallbackProvider</code> 暴露出去，支持 stdio 和 SSE 两种传输方式。使用方引入 MCP Client 后，远程工具在代码里就像本地工具一样使用。</p>
+
+<h3 id="q17">17. 工具调用失败了怎么办</h3>
+<p><span class="label">考察点</span>：异常处理。</p>
+<p><span class="label">参考答案</span>：一般不直接抛异常中断，而是把错误信息作为工具的返回结果交还给模型，让它自己调整参数或者换一种做法。同时要做参数校验、设置网络超时，并记录日志。如果模型反复失败，就靠智能体的最大步骤限制来兜底，避免无限循环。</p>
+
+<h2 id="s6">六、ReAct 智能体</h2>
+
+<h3 id="q18">18. 什么是 ReAct</h3>
+<p><span class="label">考察点</span>：智能体基础概念。</p>
+<p><span class="label">参考答案</span>：ReAct 是推理加行动。模型先输出思考过程，再决定下一步动作，程序执行动作后把结果返回给模型，模型观察结果后继续推理，如此循环直到得出最终答案。好处是每一步都有依据，过程可解释，而且能借助外部工具获取模型本身不知道的信息。</p>
+<p class="diagram-title">ReAct 循环：</p>
+<pre class="mermaid">
+flowchart TD
+    S["用户任务"] --> T["思考 Think&lt;br/&gt;模型决定下一步"]
+    T -->|"选择工具"| A["行动 Act&lt;br/&gt;程序执行工具"]
+    A --> O["观察 Observation&lt;br/&gt;工具结果写入上下文"]
+    O --> T
+    T -->|"不再调用工具&lt;br/&gt;或调用终止工具"| F["输出最终答案&lt;br/&gt;状态置为 FINISHED"]
+    F --> E["结束"]
+    style T fill:#1a5276,color:#fff
+    style A fill:#1a5276,color:#fff
+    style O fill:#5d6d7e,color:#fff
+    style F fill:#1e8449,color:#fff
+</pre>
+
+<h3 id="q19">19. 智能体的类结构是怎么设计的</h3>
+<p><span class="label">考察点</span>：面向对象设计。</p>
+<p><span class="label">参考答案</span>：分三层。最上层是 <code>BaseAgent</code>，负责状态管理、步骤控制和主循环，提供同步执行和流式执行两种方式。中间是 <code>ReActAgent</code>，定义每一步等于「思考」加「行动」，但不确定具体怎么思考。最下层是 <code>ToolCallAgent</code>，实现具体的思考和行动，让模型在多个工具里做选择。这样分层的好处是换一种决策模式只需要替换最下层。</p>
+<p class="diagram-title">类图：</p>
+<pre class="mermaid">
+classDiagram
+    class BaseAgent {
+        &lt;&lt;abstract&gt;&gt;
+        -AgentState state
+        -int maxSteps
+        -List~Message~ messageList
+        +run(userPrompt) String
+        +runStream(userPrompt) SseEmitter
+        +step()* String
+    }
+    class ReActAgent {
+        &lt;&lt;abstract&gt;&gt;
+        +think()* boolean
+        +act()* String
+        +step() String
+    }
+    class ToolCallAgent {
+        -ToolCallback[] availableTools
+        +think() boolean
+        +act() String
+    }
+    class AntiFraudManus {
+        +AntiFraudManus(allTools, chatModel)
+    }
+    BaseAgent &lt;|-- ReActAgent
+    ReActAgent &lt;|-- ToolCallAgent
+    ToolCallAgent &lt;|-- AntiFraudManus
+</pre>
+
+<h3 id="q20">20. think 和 act 分别做了什么</h3>
+<p><span class="label">考察点</span>：核心流程。</p>
+<p><span class="label">参考答案</span>：<code>think</code> 把当前的消息列表、系统提示词和工具定义一起发给模型，拿到模型想调用的工具列表；如果模型没有选任何工具，说明它已经给出最终回答，直接把回答返回并结束任务。<code>act</code> 调用 <code>ToolCallingManager</code> 真正执行这些工具，执行后会得到一份完整的对话记录，里面已经包含了助手的工具调用消息和工具返回结果，直接用它替换原来的消息列表，上下文就自动续上了。</p>
+<p class="diagram-title">单步执行 step 的分支：</p>
+<pre class="mermaid">
+flowchart TD
+    ST["step()"] --> TH["think()&lt;br/&gt;询问模型"]
+    TH -->|"有工具调用"| ACT["act()&lt;br/&gt;执行工具"]
+    TH -->|"没有工具调用"| END1["把模型文本作为最终回答&lt;br/&gt;状态置为 FINISHED"]
+    ACT -->|"调用了终止工具"| END2["状态置为 FINISHED"]
+    ACT -->|"未结束"| NEXT["进入下一步 step()"]
+    END1 --> DONE["结束"]
+    END2 --> DONE
+    style TH fill:#1a5276,color:#fff
+    style ACT fill:#1a5276,color:#fff
+    style DONE fill:#1e8449,color:#fff
+</pre>
+
+<h3 id="q21">21. 为什么要关闭框架内置的工具执行</h3>
+<p><span class="label">考察点</span>：是否理解框架机制。</p>
+<p><span class="label">参考答案</span>：Spring AI 默认会在一次调用内部自动执行工具、再调模型，直到模型不再调用工具，整个过程对开发者是黑盒。关闭之后，每一步调不调工具都由我的代码控制，这样才能把中间步骤实时推给前端、限制执行步数、在出错时及时中断。做法是在选项里设置 <code>internalToolExecutionEnabled(false)</code>。</p>
+
+<h3 id="q22">22. 怎么防止智能体陷入死循环</h3>
+<p><span class="label">考察点</span>：稳定性设计。</p>
+<p><span class="label">参考答案</span>：四道保险。第一，状态机，开始执行时置为运行中，结束或出错时改成对应状态，主循环只在运行中执行。第二，最大步骤限制，反诈智能体设为 20 步，到了上限强制结束。第三，提供一个终止工具，提示词里明确告诉模型任务完成时调用它。第四，模型一次工具都没选，就视为已经给出最终回答，直接结束；执行过程抛异常也立即结束，避免带着错误继续空转。</p>
+<p class="diagram-title">状态机：</p>
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> IDLE: 创建智能体
+    IDLE --> RUNNING: run 或 runStream
+    RUNNING --> RUNNING: 未完成且未达上限，继续下一步
+    RUNNING --> FINISHED: 调用终止工具 / 模型未选工具 / 达到 20 步
+    RUNNING --> ERROR: 执行异常
+    FINISHED --> [*]
+    ERROR --> [*]
+</pre>
+
+<h3 id="q23">23. 智能体的记忆和知识顾问的记忆有什么区别</h3>
+<p><span class="label">考察点</span>：对比理解。</p>
+<p><span class="label">参考答案</span>：知识顾问用的是 <code>ChatMemory</code> 加 Advisor，由框架在请求前自动把历史注入提示词，有窗口限制，可以跨多次请求。智能体是自己维护一个消息列表，每一轮把完整上下文手动传给模型，这样工具调用的中间结果才能准确衔接，但这份记忆只在一次任务内有效，任务结束就清理了，不跨任务。</p>
+
+<h2 id="s7">七、SSE 与部署</h2>
+
+<h3 id="q24">24. 为什么用 SSE，不用 WebSocket</h3>
+<p><span class="label">考察点</span>：通信方案选型。</p>
+<p><span class="label">参考答案</span>：对话场景只需要服务器向客户端单向推送，SSE 基于 HTTP，实现简单，浏览器原生支持并自动重连。WebSocket 是双向的，更适合聊天室、协同编辑这类需要高频双向通信的场景，在这里没有必要。</p>
+
+<h3 id="q25">25. 为什么 SseEmitter 要配合 CompletableFuture 异步执行</h3>
+<p><span class="label">考察点</span>：异步处理。</p>
+<p><span class="label">参考答案</span>：智能体任务可能要执行几十秒，如果直接在处理请求的线程里跑，会把容器的线程一直占着，并发一高就会拖垮服务。所以先创建 <code>SseEmitter</code> 立刻返回，真正的任务交给另一个线程执行，并把每一步结果通过 <code>SseEmitter</code> 推送出去。同时设置了超时时间，以及超时和完成的回调，保证连接结束时状态被正确清理。</p>
+<p class="diagram-title">异步流式推送：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant B as 浏览器
+    participant T as Tomcat 请求线程
+    participant W as 异步线程
+    B->>T: GET /anti_fraud/manus/chat
+    T->>W: CompletableFuture.runAsync 提交任务
+    T-->>B: 立即返回 SseEmitter，连接保持
+    loop 智能体的每一步
+        W->>B: send("Step N: ...")
+    end
+    W-->>B: complete()
+    Note over T: 触发完成回调，清理智能体状态
+</pre>
+
+<h3 id="q26">26. 你提到解决了换行符丢失的问题，是怎么回事</h3>
+<p><span class="label">考察点</span>：对协议细节的掌握。</p>
+<p><span class="label">参考答案</span>：SSE 协议里换行是消息的分界，如果直接返回纯文本流，内容里的换行会被当成消息分隔符，前端收到的内容就丢了换行，markdown 列表也会错乱。解决办法是用 <code>ServerSentEvent</code> 对象封装数据，由框架按协议规范编码，内容里的换行会被正确处理。</p>
+
+<h3 id="q27">27. 用 Nginx 反向代理时，SSE 需要注意什么</h3>
+<p><span class="label">考察点</span>：部署经验。</p>
+<p><span class="label">参考答案</span>：要关闭代理缓冲。Nginx 默认会把响应攒到一定大小再转发，流式输出就会变成一大块一起出来。同时要用 HTTP 1.1 长连接，并把读超时调大，否则长时间没有数据的连接会被代理断开。</p>
+<p class="diagram-title">请求链路与 Nginx 的位置：</p>
+<pre class="mermaid">
+flowchart LR
+    U["浏览器&lt;br/&gt;localhost:3000"] --> N["Nginx 反向代理"]
+    N -->|"页面请求"| F["前端静态文件"]
+    N -->|"/api/ 请求&lt;br/&gt;关闭缓冲、延长超时"| B["后端&lt;br/&gt;Spring Boot :8123"]
+    B -->|"SSE 逐步输出"| N
+    N -->|"实时转发"| U
+    style N fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q28">28. Docker 部署是怎么做的，API Key 怎么管理</h3>
+<p><span class="label">考察点</span>：工程化能力。</p>
+<p><span class="label">参考答案</span>：后端在镜像里用 Maven 构建并运行 jar 包，前端用多阶段构建，先编译再交给 Nginx 托管，Nginx 同时负责把接口请求转发给后端。几个容器放在同一个 Docker 网络里，直接用容器名互相访问。API Key 不写进代码和镜像，通过环境变量在启动容器时注入。</p>
+
+<h2 id="s8">八、效果与难点</h2>
+
+<h3 id="q29">29. 这个项目最大的难点是什么</h3>
+<p><span class="label">考察点</span>：真实性。</p>
+<p><span class="label">参考思路</span>：讲一个你真正排查过的具体问题，比笼统地说「智能体不好调」有说服力。可以用的例子：超级智能体的思考阶段每次都异常，排查后发现是注册工具的方法用错了，导致工具没有真正传给模型；修复之后模型又出现不选工具、原地空转的情况，于是补上了「没有调用工具就视为最终回答并结束」的逻辑。讲的时候按「现象、排查过程、原因、怎么修、怎么验证」的顺序展开。</p>
+
+<h3 id="q30">30. 效果怎么评估的</h3>
+<p><span class="label">考察点</span>：量化意识。</p>
+<p><span class="label">参考思路</span>：如实说明当前以人工测试为主。可以说清楚你验证过哪些场景，比如知识库问答能否正确识别诈骗类型、智能体能否完成一次完整的搜索加报告生成。如果被问到量化指标，可以讲你打算怎么建设评估集：整理典型诈骗场景的问题和标准答案，分别评估检索命中率和回答准确性。</p>
+
+<h2 id="s9">九、面试前必须准备的事</h2>
+<p>以下三处代码已经与简历表述对齐，但各有一步需要你自己完成，面试前请确认已经做过并能演示。</p>
+<ul>
+  <li><strong>Kryo 持久化记忆</strong>：<code>FileBasedChatMemoryRepository</code> 已经接入主流程。启动应用后在页面上进行一次对话，重启应用，用同一个会话 ID 接着提问，确认模型还记得上一轮内容；记忆文件保存在 <code>tmp/chat-memory</code> 目录下。</li>
+  <li><strong>MCP Server</strong>：<code>image-search-mcp-server</code> 模块的源码已经补全，启动类是 <code>ImageSearchMcpServerApplication</code>。演示前需要配置 Pixabay 图片搜索 Key：在 <code>image-search-mcp-server/src/main/resources/application.yml</code> 的 <code>pixabay.api-key</code> 中填写，或用环境变量 <code>PIXABAY_API_KEY</code> 注入；公开仓库中不要提交真实 Key。不要再使用 Pexels。线上主应用没有启用 MCP 客户端，被问到时如实说明：服务器内存只有 1GB，Stdio 方式需要额外启动一个进程，所以 MCP Server 作为独立服务在本地演示。</li>
+  <li><strong>向量模型</strong>：已经支持通过 <code>app.embedding=dashscope</code> 接入阿里云百炼的向量模型（默认 <code>text-embedding-v4</code>，1536 维），需要配置 <code>spring.ai.dashscope.api-key</code>。默认配置仍是 <code>mock</code>，使用本地哈希向量，只能做字面匹配。面试前建议申请一个百炼 Key，把开关切到 <code>dashscope</code> 并对比两者的检索效果。向量模型不可用或维度与向量表不一致时，应用会自动回退为哈希向量并打印告警，不会启动失败。</li>
+</ul>
+
+</div>
+</main>
+
+<script>
+(function () {
+  // 生成左侧目录：分组标题 + 各题标题
+  var toc = document.getElementById('toc');
+  function link(el, isSec) {
+    var a = document.createElement('a');
+    a.href = '#' + el.id;
+    a.textContent = el.textContent;
+    if (isSec) { a.className = 'sec'; }
+    return a;
+  }
+  document.querySelectorAll('.page h2').forEach(function (h2) {
+    toc.appendChild(link(h2, true));
+    var n = h2.nextElementSibling;
+    while (n && n.tagName !== 'H2') {
+      if (n.tagName === 'H3') { toc.appendChild(link(n, false)); }
+      n = n.nextElementSibling;
+    }
+  });
+
+  // 依次尝试多个 CDN 加载 Mermaid，全部失败则显示提示
+  var urls = [
+    'https://registry.npmmirror.com/mermaid/10.9.1/files/dist/mermaid.min.js',
+    'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',
+    'https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js'
+  ];
+  function fail() {
+    document.getElementById('warn').style.display = 'block';
+  }
+  function load(i) {
+    if (i >= urls.length) { fail(); return; }
+    var s = document.createElement('script');
+    s.src = urls[i];
+    s.onload = function () {
+      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+      mermaid.run().catch(fail);
+    };
+    s.onerror = function () { load(i + 1); };
+    document.head.appendChild(s);
+  }
+  load(0);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>反诈 AI 超级智能体项目 · 面试问答（代码链路版）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5f6f8; color: #24292f; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; line-height: 1.8; }
+  nav.toc { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; overflow-y: auto; background: #1a5276; color: #d6eaf8; padding: 18px 14px 40px; }
+  nav.toc h2 { margin: 0 0 12px; padding: 0; background: none; border: none; color: #fff; font-size: 16px; }
+  nav.toc a { display: block; color: #d6eaf8; text-decoration: none; font-size: 13px; line-height: 1.5; padding: 3px 8px; border-radius: 4px; }
+  nav.toc a.sec { margin-top: 10px; font-weight: bold; color: #fff; }
+  nav.toc a:hover { background: #2471a3; }
+  main { margin-left: 300px; padding: 32px 40px 80px; }
+  .page { max-width: 980px; margin: 0 auto; background: #fff; padding: 32px 40px 60px; border-radius: 8px; }
+  h1 { border-bottom: 2px solid #1a5276; padding-bottom: 10px; margin-top: 0; }
+  h2 { margin-top: 56px; padding: 8px 14px; background: #eaf2f8; border-left: 5px solid #1a5276; border-radius: 4px; }
+  h3 { margin-top: 36px; color: #1a5276; }
+  p { margin: 12px 0; }
+  blockquote { margin: 16px 0; padding: 8px 16px; background: #f6f8fa; border-left: 4px solid #95a5a6; color: #555; }
+  blockquote p { margin: 2px 0; }
+  code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.93em; }
+  ul { padding-left: 24px; }
+  li { margin: 6px 0; }
+  .label { color: #1a5276; font-weight: bold; }
+  .diagram-title { margin: 20px 0 6px; color: #555; font-size: 14px; }
+  pre.mermaid { background: #fafbfc; border: 1px solid #e1e4e8; border-radius: 8px; padding: 16px; margin: 0 0 8px; text-align: center; overflow-x: auto; }
+  #warn { display: none; margin: 12px 0; padding: 10px 14px; background: #fdedec; border: 1px solid #f5b7b1; border-radius: 6px; color: #c0392b; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #eaf2f8; }
+  .resume { margin: 14px 0; padding: 10px 14px; background: #f0f7fb; border-left: 4px solid #1a5276; border-radius: 6px; }
+  .resume p { margin: 2px 0; }
+  .chain { margin: 14px 0 20px; padding: 12px 16px; background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 8px; }
+  .chain p { margin: 4px 0; }
+  .chain pre.code { margin: 8px 0; padding: 10px 12px; background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-family: Consolas, monospace; font-size: 13px; line-height: 1.7; overflow-x: auto; }
+  @media (max-width: 1100px) { nav.toc { display: none; } main { margin-left: 0; padding: 16px; } .page { padding: 20px; } }
+</style>
+</head>
+<body>
+
+<nav class="toc">
+  <h2>反诈 AI 超级智能体项目 · 面试问答（代码链路版）</h2>
+  <div id="toc"></div>
+</nav>
+
+<main>
+<div class="page">
+<div id="warn">流程图渲染库没有加载成功（需要联网）。正文可以正常阅读，刷新页面或更换网络后再试。</div>
+
+<h1 id="top">反诈 AI 超级智能体项目 · 面试问答（代码链路版）</h1>
+
+<blockquote>
+<p>依据简历中「反诈 AI 超级智能体」项目 7 条工作内容整理，每条先给「简历原文 + 代码链路」，下面挂对应面试题。</p>
+<p>答案以项目当前代码的实际实现为准；与简历表述有出入或尚未接入主流程的部分，均已在题中注明。</p>
+<p>每题沿用「关键词 + 要点 + 流程图」的精简形式；流程图使用 Mermaid 绘制，需要联网加载渲染库。</p>
+</blockquote>
+
+<h2 id="s0">零、简历 7 条与代码链路总览</h2>
+<table>
+  <tr><th>简历条目</th><th>核心代码链路（类 / 方法）</th><th>对应题号</th></tr>
+  <tr><td>1. ChatModel 统一抽象 + 演示模式切换</td><td><code>ChatModelConfig</code> / <code>MockChatModel</code> / starter 自动配置；<code>AntiFraudApp</code>、<code>AntiFraudManus</code> 依赖 <code>ChatModel</code></td><td>2–3</td></tr>
+  <tr><td>2. 多轮对话记忆（20 条）+ Kryo 持久化</td><td><code>AntiFraudApp</code> → <code>MessageChatMemoryAdvisor</code> → <code>MessageWindowChatMemory</code> → <code>FileBasedChatMemoryRepository</code></td><td>4–6</td></tr>
+  <tr><td>3. RAG 反诈知识库</td><td><code>AntiFraudDocumentLoader</code> → <code>EmbeddingModelConfig</code> → <code>PgVectorVectorStoreConfig</code> / <code>AntiFraudVectorStoreConfig</code>；<code>QueryRewriter</code> → <code>QuestionAnswerAdvisor</code></td><td>7–16</td></tr>
+  <tr><td>4. 7 种工具 + ToolCallingManager</td><td><code>ToolRegistration.allTools()</code> → <code>ToolCallback[]</code> → <code>ToolCallAgent</code>（think / act）→ <code>ToolCallingManager</code></td><td>17–20</td></tr>
+  <tr><td>5. 图片搜索 MCP Server（Stdio / SSE）</td><td><code>ImageSearchMcpServerApplication</code> → <code>ImageSearchTool</code> → <code>MethodToolCallbackProvider</code></td><td>21</td></tr>
+  <tr><td>6. 分层智能体 + 思考-行动循环</td><td><code>AiController</code> → <code>AntiFraudManus</code> → <code>ToolCallAgent</code> → <code>ReActAgent</code> → <code>BaseAgent</code></td><td>22–27</td></tr>
+  <tr><td>7. SSE 流式输出 + Nginx</td><td><code>BaseAgent.runStream</code>（SseEmitter + CompletableFuture）；<code>AiController</code>（Flux + ServerSentEvent）；<code>ChatHistoryService.recordStream</code>；<code>nginx.conf</code></td><td>28–31</td></tr>
+</table>
+<p>开场题：第 1 题「用一分钟介绍一下这个项目」。<br>相对上一版已移除与简历 7 条不直接对应的问题：原第 2 题（为什么做两种形态）、原第 28 题（Docker 部署与 API Key）、原第 30 题（效果评估）；原第 29 题（最大难点，讲的是工具注册 bug）保留在第 6 条下。</p>
+
+<h2 id="s1">一、开场题</h2>
+
+<h3 id="q1">1. 用一分钟介绍一下这个项目</h3>
+<p><span class="label">考察点</span>：表达能力、是否真正理解自己做的东西。</p>
+<p><span class="label">关键词</span>：反诈场景 · Spring Boot 3 + Spring AI + DeepSeek · 知识顾问 / 超级智能体 · SSE · Docker + Nginx</p>
+<ul>
+  <li><strong>项目</strong>：面向电信网络诈骗防范的 AI 应用</li>
+  <li><strong>两种形态</strong>：反诈知识顾问（多轮对话 + RAG）；反诈超级智能体（ReAct 自主推理 + 调用工具：联网搜索、网页抓取、PDF 生成）</li>
+  <li><strong>交互与部署</strong>：SSE 流式输出；Docker + Nginx 部署</li>
+</ul>
+<p class="diagram-title">整体架构：</p>
+<pre class="mermaid">
+flowchart LR
+    U["用户（浏览器）"] --> N["Nginx&lt;br/&gt;前端容器"]
+    N -->|"页面"| U
+    N -->|"/api 请求"| B["后端&lt;br/&gt;Spring Boot + Spring AI"]
+    B &lt;-->|"ChatClient"| M["DeepSeek 大模型"]
+    B --> A1["反诈知识顾问&lt;br/&gt;多轮对话 + RAG"]
+    B --> A2["反诈超级智能体&lt;br/&gt;ReAct + 工具调用"]
+    A1 --> V[("PGvector 向量库")]
+    A2 --> T["7 种工具&lt;br/&gt;搜索 / 抓取 / PDF 等"]
+    B -->|"SSE 流式输出"| N
+    style A1 fill:#1a5276,color:#fff
+    style A2 fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s2">二、简历第 1 条：ChatModel 统一抽象与演示模式</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>基于 Spring AI 的 ChatModel 统一抽象接入 DeepSeek 大模型，并可切换通义千问、Ollama 本地模型；设计配置开关实现「演示模式/真实模型」一键切换，便于无 API Key 环境下的开发调试。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">application.yml（app.mock-mode / spring.ai.deepseek.chat.options.model=deepseek-chat / spring.ai.ollama.*）
+→ pom.xml（spring-ai-starter-model-deepseek、spring-ai-alibaba-starter-dashscope、spring-ai-starter-model-ollama）
+→ AntiFraudAiAgentApplication（exclude 未使用的模型自动配置；切换模型时移除对应 exclude）
+→ ChatModelConfig（类上 @ConditionalOnProperty(name="app.mock-mode", havingValue="true")）
+    → @Bean @Primary ChatModel chatModel() → new MockChatModel()
+→ MockChatModel implements ChatModel（call / stream 返回固定演示内容，不发起网络请求）
+→ ChatModel 接口注入：AntiFraudApp(ChatModel chatModel, ...) → ChatClient.builder(chatModel)
+    / AntiFraudManus(ToolCallback[], ChatModel) → ChatClient.builder(chatModel)
+→ 调用：call() 同步 / stream() 流式；路由方法 AiController.doChatWithAntiFraudManus 中判断 chatModel instanceof MockChatModel</pre>
+<p class="diagram-title">入口与 Bean 装配：</p>
+<pre class="mermaid">
+flowchart LR
+    CFG["application.yml&lt;br/&gt;app.mock-mode · spring.ai.deepseek / ollama"] --> COND{"app.mock-mode=true？"}
+    COND -->|"是"| MOCK["ChatModelConfig&lt;br/&gt;@Bean @Primary → MockChatModel"]
+    COND -->|"否（默认）"| REAL["Starter 自动配置&lt;br/&gt;DeepSeek ChatModel（deepseek-chat）"]
+    MOCK --> MODEL["ChatModel 接口"]
+    REAL --> MODEL
+    ALT["通义千问 / Ollama Starter&lt;br/&gt;去掉对应 exclude 即可切换"] -.-> MODEL
+    MODEL --> APP["AntiFraudApp / AntiFraudManus&lt;br/&gt;ChatClient.builder(chatModel)"]
+    style MODEL fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q2">2. 为什么选 DeepSeek？ChatModel 抽象是怎么做到可切换模型的</h3>
+<p><span class="label">考察点</span>：对 Spring AI 架构的理解。</p>
+<p><span class="label">关键词</span>：OpenAI 协议兼容 · 价格低 · Function Calling · <code>ChatModel</code> / <code>ChatClient</code> · starter 封装 · <code>ToolCallingChatOptions</code></p>
+<ul>
+  <li><strong>选型</strong>：兼容 OpenAI 协议、价格低、支持函数调用</li>
+  <li><strong>解耦</strong>：业务只依赖 ChatModel / ChatClient，不直接依赖厂商 SDK；换通义千问或 Ollama 只换 starter 和配置（移除对应的自动配置 exclude）</li>
+  <li><strong>注意</strong>：不同模型工具调用能力有差异 → 模型选项用与厂商无关的 ToolCallingChatOptions</li>
+</ul>
+<p class="diagram-title">可切换模型：</p>
+<pre class="mermaid">
+flowchart LR
+    APP["业务代码&lt;br/&gt;AntiFraudApp / 智能体"] --> API["ChatClient / ChatModel&lt;br/&gt;Spring AI 抽象"]
+    API --> DS["DeepSeek Starter"]
+    API --> QW["通义千问 Starter"]
+    API --> OL["Ollama Starter"]
+    style API fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q3">3. 演示模式是怎么实现的</h3>
+<p><span class="label">考察点</span>：Spring 条件装配。</p>
+<p><span class="label">关键词</span>：<code>app.mock-mode</code> · <code>@ConditionalOnProperty</code> · <code>MockChatModel</code> 实现 ChatModel · <code>app.embedding</code> · <code>HashEmbeddingModel</code> 兜底</p>
+<ul>
+  <li><strong>对话模型</strong>：app.mock-mode=true 时才注册 MockChatModel（<code>ChatModelConfig</code> 的 <code>@Bean @Primary</code>），返回固定演示内容、不发起网络请求；默认关闭，由 starter 自动配置真实模型</li>
+  <li><strong>向量模型</strong>：app.embedding=dashscope 接阿里云百炼；否则用本地 HashEmbeddingModel 兜底 → 没有 API Key 也能启动和演示</li>
+</ul>
+<p class="diagram-title">两个开关：</p>
+<pre class="mermaid">
+flowchart TD
+    subgraph CHAT["对话模型 ChatModel"]
+        C1{"app.mock-mode=true？"} -->|"是"| MOCK["MockChatModel&lt;br/&gt;固定内容 · 不发起请求"]
+        C1 -->|"否（默认）"| REAL["starter 自动配置&lt;br/&gt;DeepSeek 真实模型"]
+    end
+    subgraph EMB["向量模型 EmbeddingModel"]
+        C2{"app.embedding=dashscope&lt;br/&gt;且配置了 API Key？"} -->|"是"| DS["百炼 text-embedding-v4&lt;br/&gt;1536 维"]
+        C2 -->|"否（默认 mock）"| HASH["HashEmbeddingModel&lt;br/&gt;本地字符哈希 · 字面匹配"]
+    end
+    style MOCK fill:#1a5276,color:#fff
+    style DS fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s3">三、简历第 2 条：多轮对话记忆与 Kryo 持久化</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>基于 MessageWindowChatMemory + MessageChatMemoryAdvisor 实现多轮对话记忆（滑动窗口 20 条），并自实现基于 Kryo 高性能序列化的持久化 ChatMemory，支持服务重启后按会话 ID 恢复上下文。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">AiController（/ai/anti_fraud/chat/*）→ AntiFraudApp.doChat / doChatByStream / doChatWithRag ...
+→ chatClient.prompt().user(message).advisors(spec -&gt; spec.param(ChatMemory.CONVERSATION_ID, chatId))
+→ MessageChatMemoryAdvisor（ChatClient 默认 Advisor：请求前按 chatId 读取历史并注入；响应后保存消息）
+→ MessageWindowChatMemory（AntiFraudApp 构造：maxMessages(20)）
+→ FileBasedChatMemoryRepository implements ChatMemoryRepository（目录 app.chat-memory.dir，默认 tmp/chat-memory）
+    findByConversationId(chatId)：Kryo Input 读 {chatId}.kryo；不存在或读取失败 → 空列表 + 告警
+    saveAll(chatId, messages)：Kryo Output 写临时文件 → ATOMIC_MOVE 替换 {chatId}.kryo
+    storageKey(chatId)：[A-Za-z0-9_-]{1,64} 直接做文件名，其余取 SHA-256（防路径穿越）</pre>
+<p class="diagram-title">记忆读写链路：</p>
+<pre class="mermaid">
+flowchart LR
+    U["请求：message + chatId"] --> APP["AntiFraudApp&lt;br/&gt;MessageChatMemoryAdvisor"]
+    APP -->|"读取"| MEM["MessageWindowChatMemory&lt;br/&gt;maxMessages=20"]
+    MEM --> REPO["FileBasedChatMemoryRepository"]
+    REPO -->|"Kryo 反序列化"| FILE[("tmp/chat-memory/&lt;br/&gt;chatId.kryo")]
+    APP -->|"响应后保存"| MEM
+    MEM -->|"Kryo 序列化 + 临时文件原子替换"| FILE
+    style APP fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q4">4. 多轮对话记忆是怎么实现的</h3>
+<p><span class="label">考察点</span>：ChatMemory 与 Advisor。</p>
+<p><span class="label">关键词</span>：<code>MessageWindowChatMemory</code> · 最近 20 条 · <code>MessageChatMemoryAdvisor</code> · chatId 隔离</p>
+<ul>
+  <li><strong>存储</strong>：MessageWindowChatMemory 按会话 ID 保存消息，最多保留最近 20 条</li>
+  <li><strong>注入</strong>：调用模型前，MessageChatMemoryAdvisor 把历史消息插入提示词</li>
+  <li><strong>隔离</strong>：会话 ID 由前端按会话生成 UUID，通过 Advisor 参数传入，不同用户互不干扰</li>
+</ul>
+<p class="diagram-title">一次带记忆的请求：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant F as 前端
+    participant A as AntiFraudApp
+    participant AD as MessageChatMemoryAdvisor
+    participant CM as ChatMemory
+    participant L as 大模型
+    F->>A: 提问 + chatId
+    A->>AD: 发起请求（携带 chatId）
+    AD->>CM: 按 chatId 读取历史消息
+    CM-->>AD: 最近 20 条
+    AD->>L: 系统提示 + 历史消息 + 本次提问
+    L-->>AD: 模型回复
+    AD->>CM: 保存本次提问与回复
+    AD-->>A: 回复
+    A-->>F: SSE 流式返回
+</pre>
+
+<h3 id="q5">5. 为什么用滑动窗口，窗口设 20 条够吗</h3>
+<p><span class="label">考察点</span>：是否理解取舍。</p>
+<p><span class="label">关键词</span>：实现简单 · 控 token 与成本 · 早期信息会丢 · 20 条 ≈ 10 轮 · <code>TokenWindowChatMemory</code> / 摘要</p>
+<ul>
+  <li><strong>优点</strong>：实现简单；严格控制上下文长度，避免超出 token 限制，也控制调用成本</li>
+  <li><strong>缺点</strong>：长对话里早期信息会被丢弃</li>
+  <li><strong>20 条</strong>：一问一答占 2 条，约 10 轮；反诈咨询「几轮内说清问题」够用；18 / 22 只是 9 轮 / 11 轮的区别，没有本质差异</li>
+  <li><strong>需要更长记忆</strong>：换 TokenWindowChatMemory 按 token 截断，或对早期对话做摘要保留关键信息</li>
+</ul>
+<p class="diagram-title">滑动窗口：</p>
+<pre class="mermaid">
+flowchart LR
+    OLD["更早的消息"] -.->|"超出 20 条，丢弃"| GONE["不再送入模型"]
+    WIN["最近 20 条消息&lt;br/&gt;约 10 轮问答"] --> P["拼入提示词"]
+    P --> LLM["大模型"]
+    style WIN fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q6">6. 服务重启后记忆会丢失吗，怎么解决</h3>
+<p><span class="label">考察点</span>：持久化方案。</p>
+<p><span class="label">关键词</span>：<code>ChatMemoryRepository</code> · <code>FileBasedChatMemoryRepository</code> · Kryo · 原子替换 · 防路径穿越 · 失败兜底</p>
+<ul>
+  <li><strong>不会丢</strong>：实现 FileBasedChatMemoryRepository（Kryo 序列化），每个会话存一个本地文件，重启后按会话 ID 恢复上下文</li>
+  <li><strong>细节</strong>：先写临时文件再原子替换，防写坏；会话 ID 仅允许字母、数字、下划线、连字符，其余用 SHA-256，防路径穿越；读取或反序列化失败按空会话处理并告警</li>
+  <li><strong>局限</strong>：文件存储不适合多实例部署，也没有过期清理 → 生产更适合数据库 / Redis</li>
+</ul>
+<p class="diagram-title">持久化位置：</p>
+<pre class="mermaid">
+flowchart LR
+    APP["ChatMemory"] --> R["ChatMemoryRepository&lt;br/&gt;接口"]
+    R --> F["FileBasedChatMemoryRepository&lt;br/&gt;Kryo 序列化"]
+    F -->|"读写"| D[("tmp/chat-memory/&lt;br/&gt;会话 ID.kryo")]
+    style F fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s4">四、简历第 3 条：RAG 反诈知识库</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>基于 Spring AI 构建 RAG 反诈知识库：MarkdownDocumentReader 完成文档 ETL（按分隔线切分、过滤代码块、标注来源信息），RewriteQueryTransformer 查询重写缓解口语化提问的检索偏移，QuestionAnswerAdvisor 实现检索增强问答；向量存储支持 SimpleVectorStore 与 PGvector（HNSW+余弦距离）切换。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">① 文档 ETL：
+AntiFraudDocumentLoader.loadMarkdowns()
+→ ResourcePatternResolver：classpath:document/anti-fraud/*.md
+→ MarkdownDocumentReaderConfig：withHorizontalRuleCreateDocument(true) / withIncludeCodeBlock(false) / withIncludeBlockquote(false)
+  + withAdditionalMetadata("filename", ...) / withAdditionalMetadata("category", "anti-fraud")
+→ MarkdownDocumentReader(resource, config).get() → List&lt;Document&gt;
+
+② 向量化与入库：
+EmbeddingModelConfig.embeddingModel
+  app.embedding=dashscope + spring.ai.dashscope.api-key → DashScopeEmbeddingModel（text-embedding-v4，1536 维）
+  否则（默认 mock）→ HashEmbeddingModel(1536)
+PgVectorVectorStoreConfig.antiFraudVectorStore(jdbcTemplate, embeddingModel)（app.vector-store=pgvector，默认）
+  embed("反诈知识库初始化测试") 试算并校验 1536 维；异常回退 HashEmbeddingModel(1536)
+  PgVectorStore.builder(jdbcTemplate, embeddingModel)
+    .dimensions(1536).distanceType(COSINE_DISTANCE).indexType(HNSW).initializeSchema(true)...build()
+  afterPropertiesSet() → DELETE FROM vector_store → add(documents)
+内存版：AntiFraudVectorStoreConfig（app.vector-store=memory）
+  → SimpleVectorStore.builder(embeddingModel).build() → add(documents)
+
+③ 在线 RAG：
+AiController（/ai/anti_fraud/chat/rag、/rag/sse）
+→ AntiFraudApp.doChatWithRag / doChatWithRagStream
+→ queryRewriter.doQueryRewrite(message)
+    QueryRewriter → RewriteQueryTransformer.builder().chatClientBuilder(ChatClient.builder(chatModel)).build()
+    → queryTransformer.transform(new Query(prompt)).text()
+→ chatClient.prompt().user(rewrittenMessage)
+    .advisors(spec.param(ChatMemory.CONVERSATION_ID, chatId))
+    .advisors(new QuestionAnswerAdvisor(antiFraudVectorStore))
+    .call() / .stream().content()
+→ QuestionAnswerAdvisor：向量化 → similaritySearch（SearchRequest 默认 topK=4、threshold=0）→ 拼上下文 → ChatModel
+可选（未接入主流程）：AntiFraudRagCustomAdvisorFactory
+  → VectorStoreDocumentRetriever(similarityThreshold=0.5、topK=3、category 过滤) + ContextualQueryAugmenter</pre>
+<p class="diagram-title">离线入库与在线问答：</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph OFF["离线 ETL（启动时）"]
+        MD["*.md"] --> READER["MarkdownDocumentReader&lt;br/&gt;--- 切分 / 过滤 / 元信息"]
+        READER --> EMB["EmbeddingModel&lt;br/&gt;dashscope 或 Hash"]
+        EMB --> VS[("PgVectorStore&lt;br/&gt;HNSW + 余弦 + 1536 维&lt;br/&gt;或 SimpleVectorStore")]
+    end
+    subgraph ON["在线问答"]
+        Q["用户提问"] --> RW["QueryRewriter&lt;br/&gt;RewriteQueryTransformer"]
+        RW --> QA["QuestionAnswerAdvisor&lt;br/&gt;向量检索 + 拼提示词"]
+        QA --> LLM["ChatModel 生成回答"]
+    end
+    VS -.->|"相似度检索"| QA
+    style QA fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q7">7. 讲一下知识库问答的完整流程</h3>
+<p><span class="label">考察点</span>：RAG 基本功。</p>
+<p><span class="label">关键词</span>：离线入库 · 在线检索 · <code>MarkdownDocumentReader</code> · <code>QuestionAnswerAdvisor</code> · 查询重写</p>
+<ul>
+  <li><strong>离线阶段</strong>：Markdown 文档 → MarkdownDocumentReader 切分 + 标注元信息 → 向量模型 → PGvector</li>
+  <li><strong>在线阶段</strong>：提问 → 查询重写 → QuestionAnswerAdvisor 向量化并检索 → 最相近片段 + 问题拼进提示词 → 模型基于资料作答</li>
+</ul>
+<p class="diagram-title">离线与在线两个阶段：</p>
+<pre class="mermaid">
+flowchart TD
+    subgraph OFF["离线阶段（后端启动时执行一次）"]
+        D1["Markdown 知识库文档"] --> D2["MarkdownDocumentReader&lt;br/&gt;切分 + 标注元信息"]
+        D2 --> D3["向量模型&lt;br/&gt;文本 → 向量"]
+        D3 --> D4[("PGvector 向量库")]
+    end
+    subgraph ON["在线阶段（每次提问）"]
+        Q1["用户提问"] --> Q2["查询重写"]
+        Q2 --> Q3["QuestionAnswerAdvisor&lt;br/&gt;问题 → 向量 → 检索"]
+        Q3 --> Q4["取回最相近的文档片段"]
+        Q4 --> Q5["拼进提示词&lt;br/&gt;资料 + 问题"]
+        Q5 --> Q6["调用大模型"]
+        Q6 --> Q7["基于资料作答"]
+    end
+    D4 -.->|"被检索"| Q3
+    style D4 fill:#1a5276,color:#fff
+    style Q3 fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q8">8. 文档是怎么切分的，为什么按分隔线切</h3>
+<p><span class="label">考察点</span>：切分策略。</p>
+<p><span class="label">关键词</span>：<code>MarkdownDocumentReader</code> · <code>withHorizontalRuleCreateDocument(true)</code> · 按 <code>---</code> 切分 · 语义切割 · 无 overlap</p>
+<ul>
+  <li><strong>方式</strong>：按 Markdown 水平分隔线切分，每条知识用 --- 隔开，一个片段 = 一个完整知识点，语义完整</li>
+  <li><strong>配置</strong>：不保留代码块和引用块，减少噪声；每段带 filename、category 元信息</li>
+  <li><strong>取舍</strong>：片段大小不均匀；没有分隔线的长篇文本不适用 → 改按 token 切分并设置重叠（或递归切割）</li>
+  <li><strong>注意</strong>：<code>MyTokenTextSplitter</code> 有封装但未调用</li>
+</ul>
+<p class="diagram-title">按分隔线切分：</p>
+<pre class="mermaid">
+flowchart LR
+    MD["电信网络诈骗常见类型.md"] --> R["MarkdownDocumentReader&lt;br/&gt;withHorizontalRuleCreateDocument(true)"]
+    R -->|"按 --- 切分"| S1["片段 1：刷单返利诈骗"]
+    R --> S2["片段 2：杀猪盘诈骗"]
+    R --> S3["片段 3：冒充公检法诈骗"]
+    S1 --> M["附加元信息&lt;br/&gt;filename · category=anti-fraud"]
+    S2 --> M
+    S3 --> M
+    style R fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q9">9. 向量模型用的是什么，为什么不用 DeepSeek 的</h3>
+<p><span class="label">考察点</span>：向量模型与降级设计。</p>
+<p><span class="label">关键词</span>：DeepSeek 无 Embedding 接口 · <code>app.embedding</code> · <code>text-embedding-v4</code> 1536 维 · <code>HashEmbeddingModel</code> 兜底 · 试算校验维度</p>
+<ul>
+  <li><strong>原因</strong>：DeepSeek 不提供向量接口 → 向量模型单独接入</li>
+  <li><strong>开关</strong>：app.embedding=dashscope → 百炼 text-embedding-v4（1536 维）；默认 mock → HashEmbeddingModel（单字 + 双字哈希，只能字面匹配，无语义理解）</li>
+  <li><strong>选百炼</strong>：云端接口不用额外部署模型，对话和向量各用各的</li>
+  <li><strong>兜底</strong>：启动入库前先试算一次并校验 1536 维；失败回退哈希向量并告警，保证应用能启动</li>
+</ul>
+<p class="diagram-title">向量模型选择与降级：</p>
+<pre class="mermaid">
+flowchart TD
+    S{"app.embedding"} -->|"dashscope + 有 Key"| DS["百炼 text-embedding-v4&lt;br/&gt;1536 维"]
+    S -->|"mock（默认）或其他"| H["HashEmbeddingModel&lt;br/&gt;单字 + 双字哈希"]
+    DS --> C{"启动试算：可用且 1536 维？"}
+    C -->|"是"| DB[("PGvector&lt;br/&gt;1536 维表")]
+    C -->|"否：回退"| H
+    H --> DB
+    style DS fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q10">10. 向量库用的什么，为什么选它</h3>
+<p><span class="label">考察点</span>：向量数据库基础。</p>
+<p><span class="label">关键词</span>：PGvector · 关系型 + 向量同库 · HNSW · 余弦距离 · 1536 维 · 内存版可切换</p>
+<ul>
+  <li><strong>选型</strong>：PGvector（PostgreSQL 向量扩展），关系型和向量检索同库完成，省去维护两套存储</li>
+  <li><strong>配置</strong>：HNSW 索引（查询快、召回率较高）；余弦距离（看向量方向而非长度）；1536 维</li>
+  <li><strong>备选</strong>：app.vector-store=memory 可切到内存版 SimpleVectorStore，方便无数据库环境调试</li>
+</ul>
+<p class="diagram-title">向量库配置：</p>
+<pre class="mermaid">
+flowchart LR
+    APP["Spring AI VectorStore"] -->|"app.vector-store=pgvector（默认）"| PG["PgVectorStore&lt;br/&gt;表 vector_store"]
+    PG --> IDX["HNSW 索引&lt;br/&gt;余弦距离 · 1536 维"]
+    APP -.->|"app.vector-store=memory"| MEM["SimpleVectorStore&lt;br/&gt;内存版 · 调试用"]
+    style PG fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q11">11. 向量表里的数据每次启动都会重新加载吗</h3>
+<p><span class="label">考察点</span>：工程细节。</p>
+<p><span class="label">关键词</span>：全量重建 · 先清空再入库 · 与文件保持一致 · 增量更新</p>
+<ul>
+  <li><strong>会</strong>：知识库从 Markdown 全量加载，启动时先清空向量表再重新入库</li>
+  <li><strong>原因</strong>：保证库与文件一致，避免反复重启累积重复数据</li>
+  <li><strong>以后</strong>：数据量大或要支持动态上传文档时，改为增量更新（新增入库、删除同步删除）</li>
+</ul>
+<p class="diagram-title">启动时的全量重建：</p>
+<pre class="mermaid">
+flowchart LR
+    S["后端启动"] --> L["加载 *.md 并切分"] --> D["DELETE FROM vector_store"] --> A["向量化并写入"] --> DB[("PGvector")]
+    style DB fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q12">12. 为什么要做查询重写</h3>
+<p><span class="label">考察点</span>：检索优化。</p>
+<p><span class="label">关键词</span>：口语化 · 核心语义稀释 · <code>RewriteQueryTransformer</code> · 多一次模型调用 · 无会话记忆</p>
+<ul>
+  <li><strong>问题</strong>：真实提问长、口语化、夹带寒暄，核心语义被稀释，和知识库简短条目对不上</li>
+  <li><strong>做法</strong>：检索前让模型把问题改写成一条简短、聚焦的检索查询</li>
+  <li><strong>代价</strong>：多一次模型调用，偶尔会把意思改偏；问题本身短且明确时收益不大</li>
+  <li><strong>不足</strong>：当前重写器不带会话记忆，追问时「这个怎么防」这类指代无法补全</li>
+</ul>
+<p class="diagram-title">查询重写前后的对比：</p>
+<pre class="mermaid">
+flowchart LR
+    A["用户原话&lt;br/&gt;「你好，我刚接到个电话说是警察，&lt;br/&gt;让我把钱转到安全账户，这靠谱吗」"]
+    --> B["大模型改写"]
+    --> C["检索查询&lt;br/&gt;「冒充公检法 安全账户 转账」"]
+    --> D["向量检索"]
+    --> E["命中知识库条目&lt;br/&gt;「冒充公检法诈骗：&lt;br/&gt;要求转账到安全账户」"]
+    style B fill:#1a5276,color:#fff
+    style C fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q13">13. 如果检索不准，你会怎么优化</h3>
+<p><span class="label">考察点</span>：排查和优化思路。</p>
+<p><span class="label">关键词</span>：按链路排查 · 切分 · 向量模型 · topK / 阈值 · 元信息过滤 · 混合检索 + 重排 · 提示词约束</p>
+<p class="diagram-title">排查顺序：</p>
+<pre class="mermaid">
+flowchart LR
+    A["切分&lt;br/&gt;片段是否语义完整"] --> B["向量模型&lt;br/&gt;语义质量"] --> C["检索参数&lt;br/&gt;topK · 相似度阈值 · 元信息过滤"] --> D["混合检索&lt;br/&gt;关键词 + 向量 → 重排"] --> E["提示词&lt;br/&gt;只依据资料回答，资料不足如实说明"]
+    style C fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q14">14. 模型编排在项目里是怎么做的</h3>
+<p><span class="label">考察点</span>：是否理解 RAG 是多个组件按顺序协作、并且会多次调用模型的流程。</p>
+<p><span class="label">关键词</span>：Advisor 链 · 两次调模型 · <code>QueryRewriter</code> · <code>QuestionAnswerAdvisor</code> · 按注册顺序</p>
+<ul>
+  <li><strong>第 1 次调模型</strong>：检索前用 <code>QueryRewriter</code>（<code>RewriteQueryTransformer</code>）把口语化问题改写成检索查询</li>
+  <li><strong>第 2 次调模型</strong>：改写后的查询交给 ChatClient，Advisor 链按注册顺序执行（order 都是 0）：<code>MessageChatMemoryAdvisor</code> 补历史 → <code>MyLoggerAdvisor</code> 记日志 → <code>QuestionAnswerAdvisor</code> 检索并拼提示词 → 生成回答</li>
+  <li><strong>未接入主流程</strong>：<code>AntiFraudRagCustomAdvisorFactory</code>（RetrievalAugmentationAdvisor：检索器 + 增强器）、<code>MultiQueryExpanderDemo</code>（1 个问题扩成 3 个查询）</li>
+  <li><strong>代价</strong>：查询重写多一次模型调用，换来检索更易命中；ReAct 编排见第七节</li>
+</ul>
+<p class="diagram-title">一次知识库问答的编排流程（深色为调用大模型的步骤）：</p>
+<pre class="mermaid">
+flowchart TD
+    U["用户提问"] --> RW["第 1 次调用模型&lt;br/&gt;QueryRewriter 查询重写"]
+    RW --> Q["改写后的检索查询"]
+    Q --> CH["ChatClient&lt;br/&gt;Advisor 链按注册顺序执行"]
+    CH --> A1["MessageChatMemoryAdvisor&lt;br/&gt;补入当前会话的历史消息"]
+    A1 --> A2["MyLoggerAdvisor&lt;br/&gt;记录请求与响应日志"]
+    A2 --> A3["QuestionAnswerAdvisor&lt;br/&gt;查询向量化，到向量库检索，&lt;br/&gt;把资料和问题拼进提示词"]
+    A3 -->|"向量检索"| V[("PGvector 向量库")]
+    A3 --> GEN["第 2 次调用模型&lt;br/&gt;依据资料生成回答"]
+    GEN --> OUT["返回回答&lt;br/&gt;SSE 流式输出"]
+    style RW fill:#1a5276,color:#fff
+    style GEN fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q15">15. 召回率是怎么考虑的，有没有评估</h3>
+<p><span class="label">考察点</span>：是否理解召回率的含义、哪些环节会影响它，以及能否如实说明评估情况。</p>
+<p><span class="label">关键词</span>：Recall@K · 未量化评估 · 查询重写 · HNSW + 语义切分 · 多查询扩展（Demo） · 阈值过严反降召回</p>
+<ul>
+  <li><strong>定义</strong>：应被检索到的相关片段中，实际被取回的比例</li>
+  <li><strong>现状</strong>：没有测试集，没有做量化评估，效果以人工验证为主（如实说明）</li>
+  <li><strong>已做</strong>：查询重写让查询更容易命中；HNSW 近似检索原理上召回接近精确检索（未实测）；按分隔线切分保证片段语义完整</li>
+  <li><strong>未接入</strong>：<code>MultiQueryExpanderDemo</code> 1 问扩 3 查询，覆盖不同表达</li>
+  <li><strong>区分</strong>：相似度阈值和分类过滤提升的是准确率，设置过严会降低召回率</li>
+  <li><strong>量化方法</strong>：标注每个问题应命中的文档 → 算 Recall@K → 比较不同 topK / 阈值 / 检索策略</li>
+</ul>
+<p class="diagram-title">检索链路上影响召回率的环节（虚线框有代码，但未接入主流程）：</p>
+<pre class="mermaid">
+flowchart LR
+    D["文档切分&lt;br/&gt;按分隔线切，片段语义完整"] --> S[("向量库&lt;br/&gt;HNSW 索引")]
+    U["用户原话"] --> RW["查询重写&lt;br/&gt;让查询更容易命中"]
+    RW --> E["查询向量化"]
+    E --> R["向量检索&lt;br/&gt;取回最相近的片段"]
+    S --> R
+    R --> P["拼入提示词"]
+    RW -.-> X["多查询扩展&lt;br/&gt;1 个问题扩成 3 个查询"]
+    X -.-> E
+    P -.-> F["相似度阈值、分类过滤&lt;br/&gt;减少无关内容，设置过严会降低召回率"]
+    F -.-> G["提示词中的资料"]
+    EV["评估：整理问题并标注应命中的文档&lt;br/&gt;计算 Recall@K&lt;br/&gt;项目尚未做"] -.-> R
+    classDef todo stroke-dasharray: 5 5,fill:#f6f8fa,color:#555
+    class X,F,EV todo
+    style RW fill:#1a5276,color:#fff
+    style R fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q16">16. topN 是怎么设置的，topK 和相似度阈值怎么取舍</h3>
+<p><span class="label">考察点</span>：检索参数的取舍。</p>
+<p><span class="label">关键词</span>：topK = 取回片段数 · 主流程默认 topK 4 / 阈值 0 · 自定义工厂 topK 3 / 阈值 0.5 / category 过滤（未接入）</p>
+<ul>
+  <li><strong>主流程</strong>：<code>new QuestionAnswerAdvisor(antiFraudVectorStore)</code> 用默认值（Spring AI 1.0.0 <code>SearchRequest</code>）→ topK 4、阈值 0（不过滤）、无过滤条件</li>
+  <li><strong>自定义工厂</strong>：<code>AntiFraudRagCustomAdvisorFactory</code> 设 topK 3、阈值 0.5、按 category 过滤；检索为空时输出兜底话术，引导拨打 96110；未接入主流程</li>
+  <li><strong>取舍</strong>：topK 调大 → 召回高，但无关内容挤进提示词，增加 token 消耗、可能干扰模型；调小 → 更聚焦，但易漏；阈值挡掉低相似度片段，设得过严会漏</li>
+  <li><strong>提醒</strong>：默认是本地哈希向量，相似度分布与真实向量模型不同，0.5 这个阈值需在切到 dashscope 后重新验证</li>
+</ul>
+<p class="diagram-title">检索时阈值和 topK 的作用顺序：</p>
+<pre class="mermaid">
+flowchart LR
+    Q["改写后的查询"] --> E["查询向量化"]
+    E --> ALL["向量库中的全部片段&lt;br/&gt;分别计算与查询的余弦相似度"]
+    ALL -->|"阈值过滤&lt;br/&gt;低于相似度阈值的丢弃"| KEEP["达到阈值的片段"]
+    KEEP -->|"取前 topK 条&lt;br/&gt;按相似度从高到低"| TOP["进入提示词的资料"]
+    TOP --> LLM["大模型依据资料生成回答"]
+    KEEP -.->|"没有片段达到阈值"| EMPTY["自定义版本&lt;br/&gt;输出兜底话术，引导拨打 96110"]
+    style TOP fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s5">五、简历第 4 条：Tool Calling 工具链与 ToolCallingManager</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>利用 @Tool / @ToolParam 实现联网搜索（对接 DeepSeek Search API）、网页抓取、文件读写、资源下载、终端操作、PDF 生成、任务终止 7 种工具；关闭框架内置工具执行循环，基于 ToolCallingManager 自主维护助手消息与工具结果的上下文。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">ToolRegistration.allTools()（@Configuration，@Bean ToolCallback[] allTools()）
+→ 7 个工具对象（@Tool / @ToolParam）：
+   WebSearchTool.searchWeb（POST https://api.deepseek.com/v1/tools/search，Bearer spring.ai.deepseek.api-key，count=5）
+   WebScrapingTool.scrapeWebPage（Jsoup，SafeUrlChecker 校验 + MAX_BODY_BYTES=2MB）
+   FileOperationTool.readFile / writeFile（app.tools.file-enabled）
+   ResourceDownloadTool.downloadResource（app.tools.download-enabled）
+   TerminalOperationTool.executeTerminalCommand（app.tools.terminal-enabled）
+   PDFGenerationTool.generatePDF
+   TerminateTool.doTerminate
+→ ToolCallbacks.from(tools.toArray()) → ToolCallback[]
+→ 注入：AiController @Resource ToolCallback[] allTools
+   → new AntiFraudManus(allTools, chatModel) → ToolCallAgent(availableTools)
+   → AntiFraudApp.doChatWithTools：chatClient...toolCallbacks(allTools)
+→ ToolCallAgent 构造：
+   toolCallingManager = ToolCallingManager.builder().build()
+   chatOptions = ToolCallingChatOptions.builder().internalToolExecutionEnabled(false).build()
+→ think()：
+   Prompt(messageList, chatOptions)
+   chatClient.prompt(prompt).system(systemPrompt).toolCallbacks(availableTools).call()
+   → assistantMessage.getToolCalls()；为空 → setState(FINISHED) + lastThought
+→ act()：
+   toolCallingManager.executeToolCalls(prompt, toolCallChatResponse)
+   → setMessageList(toolExecutionResult.conversationHistory())
+   → ToolResponseMessage 中检测 "doTerminate" → setState(FINISHED)</pre>
+<p class="diagram-title">工具注册与工具调用循环：</p>
+<pre class="mermaid">
+flowchart LR
+    REG["ToolRegistration.allTools()&lt;br/&gt;@Bean ToolCallback[]"] --> SEVEN["7 个工具对象&lt;br/&gt;@Tool / @ToolParam"]
+    SEVEN -->|"ToolCallbacks.from"| CB["ToolCallback[]"]
+    CB --> AG["AntiFraudManus → ToolCallAgent&lt;br/&gt;availableTools"]
+    AG --> THINK["think()&lt;br/&gt;ChatClient + internalToolExecutionEnabled(false)"]
+    THINK -->|"返回 tool_calls"| ACT["act()&lt;br/&gt;ToolCallingManager.executeToolCalls"]
+    ACT -->|"conversationHistory 替换消息列表"| LOOP["下一轮 think()&lt;br/&gt;直到无工具调用 / doTerminate"]
+    style CB fill:#1a5276,color:#fff
+    style ACT fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q17">17. 用 @Tool 注解的工具，模型是怎么「看到」并调用的</h3>
+<p><span class="label">考察点</span>：Tool Calling 原理。</p>
+<p><span class="label">关键词</span>：<code>ToolCallbacks.from</code> · <code>@Tool</code> → <code>ToolCallback</code> · JSON Schema · 工具名 + JSON 参数 · 结果回传再调模型</p>
+<ul>
+  <li><strong>启动时</strong>：<code>ToolRegistration.allTools()</code> 扫描 @Tool 方法转成 ToolCallback（<code>ToolCallbacks.from</code>），方法描述和参数描述转成 JSON Schema</li>
+  <li><strong>每次请求</strong>：工具定义随消息发给模型 → 模型返回工具名 + JSON 参数 → 程序执行 → 结果作为工具消息追加到上下文 → 再调一次模型组织最终回答</li>
+</ul>
+<p class="diagram-title">一次工具调用的完整过程：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant S as Spring 启动
+    participant C as ChatClient
+    participant L as 大模型
+    participant M as ToolCallingManager
+    participant T as 工具方法
+    S->>T: ToolCallbacks.from 扫描 @Tool 方法
+    Note over S,T: 生成工具定义：名称、描述、参数 JSON Schema
+    C->>L: 消息 + 工具定义
+    L-->>C: tool_calls：工具名 + JSON 参数
+    C->>M: 执行工具调用
+    M->>T: 反射调用，参数反序列化
+    T-->>M: 返回结果
+    M-->>C: 完整对话记录（含工具结果）
+    C->>L: 消息 + 工具结果
+    L-->>C: 最终回答
+</pre>
+
+<h3 id="q18">18. 工具的描述重要吗</h3>
+<p><span class="label">考察点</span>：提示词工程意识。</p>
+<p><span class="label">关键词</span>：模型靠描述选工具 · 写清使用场景 · 参数格式 + 示例 · 含糊 = 选错 / 不用 / 参数不合法</p>
+<ul>
+  <li><strong>重要</strong>：模型完全依据方法描述和参数描述决定是否调用、怎么传参</li>
+  <li><strong>写法</strong>：写清「什么场景下使用」，不要只重复方法名；参数说明格式并给示例</li>
+  <li><strong>后果</strong>：描述含糊 → 选错工具 / 不用 / 参数不合法</li>
+</ul>
+
+<h3 id="q19">19. 工具调用失败了怎么办</h3>
+<p><span class="label">考察点</span>：异常处理。</p>
+<p><span class="label">关键词</span>：错误信息作为工具结果回传 · 模型自行调整 · 参数校验 · 超时 · 最大步骤兜底</p>
+<ul>
+  <li><strong>不直接抛异常</strong>：把错误信息作为工具返回结果交给模型，让它调整参数或换做法</li>
+  <li><strong>防护</strong>：参数校验、网络超时、记录日志</li>
+  <li><strong>兜底</strong>：反复失败靠智能体最大步骤限制结束，避免无限循环</li>
+</ul>
+<p class="diagram-title">失败处理：</p>
+<pre class="mermaid">
+flowchart LR
+    E["工具调用失败"] --> R["错误信息作为工具结果返回"] --> M["模型调整参数 / 换工具"]
+    M --> OK["成功"]
+    M -->|"反复失败"| MAX["最大步骤限制兜底结束"]
+    style M fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q20">20. 为什么要关闭框架内置的工具执行</h3>
+<p><span class="label">考察点</span>：是否理解框架机制。</p>
+<p><span class="label">关键词</span>：默认黑盒自动循环 · <code>internalToolExecutionEnabled(false)</code> · 自己控制每一步 · SSE 推送 / 限步数 / 及时中断</p>
+<ul>
+  <li><strong>默认行为</strong>：Spring AI 在一次调用内自动执行工具、再调模型，直到模型不再调用工具，过程是黑盒</li>
+  <li><strong>关闭后</strong>：设 <code>internalToolExecutionEnabled(false)</code>，每一步由自己的代码控制；act 里调用 <code>ToolCallingManager.executeToolCalls</code> 并维护消息上下文</li>
+  <li><strong>目的</strong>：中间步骤实时推给前端、限制执行步数、出错及时中断</li>
+</ul>
+<p class="diagram-title">内置循环与自控循环：</p>
+<pre class="mermaid">
+flowchart TD
+    subgraph AUTO["默认：框架内置（黑盒）"]
+        A1["调模型"] --> A2["自动执行工具"] --> A3["再调模型，直到不再调工具"]
+    end
+    subgraph SELF["关闭后：代码自行控制"]
+        B1["think() 问模型"] --> B2["act() 执行工具"] --> B3["推 SSE · 限步数 · 可中断"] --> B1
+    end
+    style B1 fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s6">六、简历第 5 条：图片搜索 MCP Server</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>基于 Spring AI MCP 开发图片搜索 MCP Server，支持 Stdio/SSE 双传输模式，可作为工具被其他 AI 应用接入。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">image-search-mcp-server（独立模块；pom：spring-ai-starter-mcp-server-webmvc）
+→ ImageSearchMcpServerApplication
+   @Bean ToolCallbackProvider imageSearchTools(ImageSearchTool tool)
+     = MethodToolCallbackProvider.builder().toolObjects(tool).build()
+→ ImageSearchTool.searchImage(@ToolParam String query)
+   → searchImage → searchImages(query)
+   → 参数校验 apiKey（pixabay.api-key ← 环境变量 PIXABAY_API_KEY）
+   → GET https://pixabay.com/api/（key、q、image_type=photo、lang=zh）→ hits[].webformatURL
+→ 配置：
+   application.yml：profiles.active=sse，server.port=8127
+   application-stdio.yml：spring.ai.mcp.server.stdio=true，spring.main.web-application-type=none
+   application-sse.yml：spring.ai.mcp.server.stdio=false
+→ 运行：mvn spring-boot:run -Dspring-boot.run.profiles=stdio / sse
+主应用侧（MCP Client，当前未启用）：
+   src/main/resources/mcp-servers.json（stdio command/args）
+   application.yml 中 spring.ai.mcp.client.* 已注释
+   AntiFraudApp.doChatWithMcp → chatClient...toolCallbacks(toolCallbackProvider)</pre>
+<p class="diagram-title">MCP 工具暴露：</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph SRV["image-search-mcp-server"]
+        TOOL["ImageSearchTool.searchImage&lt;br/&gt;@Tool，Pixabay API"] --> PROVIDER["MethodToolCallbackProvider&lt;br/&gt;ToolCallbackProvider"]
+    end
+    PROVIDER -->|"stdio / SSE"| CLIENT["MCP Client&lt;br/&gt;Spring AI 应用"]
+    CLIENT --> USE["其他 AI 应用&lt;br/&gt;远程工具 = 本地工具"]
+    style PROVIDER fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q21">21. MCP 是什么，为什么要用它</h3>
+<p><span class="label">考察点</span>：协议层认知。</p>
+<p><span class="label">关键词</span>：Model Context Protocol · 工具接入标准化 · 开发一次多处复用 · <code>@Tool</code> + <code>ToolCallbackProvider</code> · stdio / SSE</p>
+<ul>
+  <li><strong>是什么</strong>：模型上下文协议，把「工具怎么提供给模型」标准化</li>
+  <li><strong>为什么</strong>：工具方写一次，任何支持协议的 AI 应用都能用；使用方接入 MCP Client 后，远程工具像本地工具一样用</li>
+  <li><strong>怎么写</strong>：和普通工具类一样用 @Tool（<code>ImageSearchTool.searchImage</code>），通过 <code>MethodToolCallbackProvider</code> 暴露成 <code>ToolCallbackProvider</code>；profile 切换 stdio（<code>stdio=true</code>、无 Web 容器）和 SSE（<code>stdio=false</code>、端口 8127）</li>
+</ul>
+<p class="diagram-title">MCP 接入方式：</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph SERVER["MCP Server：image-search-mcp-server"]
+        T["@Tool 工具方法"] --> P["ToolCallbackProvider"]
+    end
+    P -->|"stdio / SSE"| C["MCP Client&lt;br/&gt;Spring AI 应用"]
+    C --> L["远程工具 = 本地工具"]
+    style C fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s7">七、简历第 6 条：分层智能体与思考-行动循环</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>参考 OpenManus 设计 BaseAgent → ReActAgent → ToolCallAgent 分层智能体架构，以「思考-行动」循环驱动任务执行，通过状态机、最大步骤限制与 terminate 终止工具保障任务可控结束，防止无效循环。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">AiController.doChatWithAntiFraudManus（/ai/anti_fraud/manus/chat）
+→ 若 chatModel instanceof MockChatModel → runMockAntiFraudManusStream（演示步骤）
+→ 否则 new AntiFraudManus(allTools, chatModel)
+AntiFraudManus（extends ToolCallAgent → ReActAgent → BaseAgent）
+  构造：setSystemPrompt / setNextStepPrompt / setMaxSteps(20) / ChatClient（MyLoggerAdvisor）
+→ BaseAgent.runStream(userPrompt, onChunk)
+   for (i = 0; i &lt; maxSteps &amp;&amp; state != FINISHED; i++) {
+       currentStep = i + 1;
+       stepResult = step();
+       sendAndRecord(sseEmitter, result, onChunk);
+   }
+   → ReActAgent.step()：shouldAct = think(); !shouldAct → lastThought；否则 act()
+      → ToolCallAgent.think()：调模型，解析 tool_calls；无工具调用 → FINISHED
+      → ToolCallAgent.act()：ToolCallingManager 执行工具；命中 doTerminate → FINISHED；更新 conversationHistory
+   → 达到 maxSteps → state=FINISHED；异常 → state=ERROR；finally cleanup()
+→ AgentState：IDLE → RUNNING → FINISHED / ERROR
+→ 终止条件：doTerminate 工具 / 模型未选工具 / 达到 20 步 / 异常</pre>
+<p class="diagram-title">智能体执行主链路：</p>
+<pre class="mermaid">
+flowchart TD
+    CTRL["AiController.doChatWithAntiFraudManus"] --> NEW["new AntiFraudManus(allTools, chatModel)&lt;br/&gt;maxSteps=20"]
+    NEW --> RUN["BaseAgent.runStream"]
+    RUN --> LOOP{"state != FINISHED&lt;br/&gt;且未达 maxSteps"}
+    LOOP -->|"是"| STEP["ReActAgent.step()"]
+    STEP --> THINK{"ToolCallAgent.think()&lt;br/&gt;有工具调用？"}
+    THINK -->|"有"| ACT["ToolCallAgent.act()&lt;br/&gt;ToolCallingManager 执行工具"]
+    THINK -->|"无"| FIN["state = FINISHED&lt;br/&gt;返回最终回答"]
+    ACT -->|"调用了 doTerminate"| FIN
+    ACT -->|"未结束"| LOOP
+    LOOP -->|"否：达上限 / 结束"| DONE["sseEmitter.complete()"]
+    FIN --> DONE
+    style STEP fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q22">22. 什么是 ReAct</h3>
+<p><span class="label">考察点</span>：智能体基础概念。</p>
+<p><span class="label">关键词</span>：Reasoning + Acting · 思考 → 行动 → 观察 → 循环 · 过程可解释 · 借助外部工具</p>
+<ul>
+  <li><strong>含义</strong>：推理 + 行动。模型先思考，再决定下一步动作；程序执行后把结果返回模型，模型观察后继续推理，循环直到得出最终答案</li>
+  <li><strong>好处</strong>：每一步有依据，过程可解释；能借助外部工具获取模型本身不知道的信息</li>
+</ul>
+<p class="diagram-title">ReAct 循环：</p>
+<pre class="mermaid">
+flowchart TD
+    S["用户任务"] --> T["思考 Think&lt;br/&gt;模型决定下一步"]
+    T -->|"选择工具"| A["行动 Act&lt;br/&gt;程序执行工具"]
+    A --> O["观察 Observation&lt;br/&gt;工具结果写入上下文"]
+    O --> T
+    T -->|"不再调用工具&lt;br/&gt;或调用终止工具"| F["输出最终答案&lt;br/&gt;状态置为 FINISHED"]
+    F --> E["结束"]
+    style T fill:#1a5276,color:#fff
+    style A fill:#1a5276,color:#fff
+    style O fill:#5d6d7e,color:#fff
+    style F fill:#1e8449,color:#fff
+</pre>
+
+<h3 id="q23">23. 智能体的类结构是怎么设计的</h3>
+<p><span class="label">考察点</span>：面向对象设计。</p>
+<p><span class="label">关键词</span>：<code>BaseAgent</code>（状态机 + 主循环）· <code>ReActAgent</code>（step = think + act）· <code>ToolCallAgent</code>（具体实现）· <code>AntiFraudManus</code>（反诈提示词）</p>
+<ul>
+  <li><strong>BaseAgent</strong>：状态管理、步骤控制、主循环；同步 run + 流式 runStream</li>
+  <li><strong>ReActAgent</strong>：定义 step = think + act，不实现具体思考</li>
+  <li><strong>ToolCallAgent</strong>：实现 think / act，让模型在多个工具中选择</li>
+  <li><strong>AntiFraudManus</strong>：反诈场景的具体智能体（提示词、maxSteps=20）</li>
+  <li><strong>好处</strong>：换决策模式只需替换最下层</li>
+</ul>
+<p class="diagram-title">类图：</p>
+<pre class="mermaid">
+classDiagram
+    class BaseAgent {
+        &lt;&lt;abstract&gt;&gt;
+        -AgentState state
+        -int maxSteps
+        -List~Message~ messageList
+        +run(userPrompt) String
+        +runStream(userPrompt) SseEmitter
+        +step()* String
+    }
+    class ReActAgent {
+        &lt;&lt;abstract&gt;&gt;
+        +think()* boolean
+        +act()* String
+        +step() String
+    }
+    class ToolCallAgent {
+        -ToolCallback[] availableTools
+        +think() boolean
+        +act() String
+    }
+    class AntiFraudManus {
+        +AntiFraudManus(allTools, chatModel)
+    }
+    BaseAgent &lt;|-- ReActAgent
+    ReActAgent &lt;|-- ToolCallAgent
+    ToolCallAgent &lt;|-- AntiFraudManus
+</pre>
+
+<h3 id="q24">24. think 和 act 分别做了什么</h3>
+<p><span class="label">考察点</span>：核心流程。</p>
+<p><span class="label">关键词</span>：think 调模型 + 选工具 · 无工具调用 = 最终回答 · act 用 <code>ToolCallingManager</code> 执行 · 完整对话记录替换消息列表</p>
+<ul>
+  <li><strong>think</strong>：消息列表 + 系统提示 + 工具定义发给模型，拿到模型想调用的工具；没选任何工具 → 已是最终回答，直接返回并结束</li>
+  <li><strong>act</strong>：<code>ToolCallingManager</code> 执行工具，返回的完整对话记录（含助手工具调用 + 工具结果）直接替换消息列表，上下文续上；检测到 <code>doTerminate</code> → 置 FINISHED</li>
+</ul>
+<p class="diagram-title">单步执行 step 的分支：</p>
+<pre class="mermaid">
+flowchart TD
+    ST["step()"] --> TH["think()&lt;br/&gt;询问模型"]
+    TH -->|"有工具调用"| ACT["act()&lt;br/&gt;执行工具"]
+    TH -->|"没有工具调用"| END1["把模型文本作为最终回答&lt;br/&gt;状态置为 FINISHED"]
+    ACT -->|"调用了终止工具"| END2["状态置为 FINISHED"]
+    ACT -->|"未结束"| NEXT["进入下一步 step()"]
+    END1 --> DONE["结束"]
+    END2 --> DONE
+    style TH fill:#1a5276,color:#fff
+    style ACT fill:#1a5276,color:#fff
+    style DONE fill:#1e8449,color:#fff
+</pre>
+
+<h3 id="q25">25. 怎么防止智能体陷入死循环</h3>
+<p><span class="label">考察点</span>：稳定性设计。</p>
+<p><span class="label">关键词</span>：四道保险 · 状态机 · 最大 20 步 · 终止工具 · 未选工具即结束 · 异常即 ERROR</p>
+<ul>
+  <li><strong>状态机</strong>：只有 RUNNING 状态才继续循环</li>
+  <li><strong>最大步数</strong>：20 步上限，到点强制结束</li>
+  <li><strong>终止工具</strong>：提示词要求任务完成时调用</li>
+  <li><strong>兜底</strong>：模型一次工具都没选 → 视为最终回答；执行异常立即 ERROR 结束</li>
+</ul>
+<p class="diagram-title">状态机：</p>
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> IDLE: 创建智能体
+    IDLE --> RUNNING: run 或 runStream
+    RUNNING --> RUNNING: 未完成且未达上限，继续下一步
+    RUNNING --> FINISHED: 调用终止工具 / 模型未选工具 / 达到 20 步
+    RUNNING --> ERROR: 执行异常
+    FINISHED --> [*]
+    ERROR --> [*]
+</pre>
+
+<h3 id="q26">26. 智能体的记忆和知识顾问的记忆有什么区别</h3>
+<p><span class="label">考察点</span>：对比理解。</p>
+<p><span class="label">关键词</span>：框架自动注入 + 窗口 20 条 + 跨请求 · 自维护消息列表 + 含工具结果 + 仅单次任务</p>
+<ul>
+  <li><strong>知识顾问</strong>：<code>ChatMemory</code> + Advisor，框架在请求前自动注入历史；有窗口限制；跨多次请求有效</li>
+  <li><strong>智能体</strong>：自己维护 <code>List&lt;Message&gt;</code>，每轮把完整上下文传给模型，工具调用中间结果能准确衔接；仅一次任务内有效，任务结束即清理</li>
+</ul>
+<p class="diagram-title">两种记忆对比：</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph ADV["知识顾问：ChatMemory + Advisor"]
+        A1["MessageWindowChatMemory&lt;br/&gt;最近 20 条"] --> A2["Advisor 自动注入"] --> A3["跨请求有效"]
+    end
+    subgraph AGT["智能体：自维护消息列表"]
+        B1["每轮全量消息&lt;br/&gt;含工具调用结果"] --> B2["手动传给模型"] --> B3["仅单次任务内有效"]
+    end
+    style A2 fill:#1a5276,color:#fff
+    style B2 fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q27">27. 这个项目最大的难点是什么</h3>
+<p><span class="label">考察点</span>：真实性。</p>
+<p><span class="label">答题结构</span>：现象 → 排查过程 → 原因 → 怎么修 → 怎么验证（讲一个真正排查过的具体问题）</p>
+<p><span class="label">可用例子</span>：工具注册方式（对应第 4、6 条代码链路）</p>
+<ul>
+  <li><strong>现象</strong>：超级智能体 think 阶段每次都异常</li>
+  <li><strong>原因</strong>：注册工具的方法用错，工具没有真正传给模型（涉及 <code>ToolRegistration.allTools()</code> 的 <code>ToolCallback[]</code> 注册链路）</li>
+  <li><strong>修复后新问题</strong>：模型不选工具、原地空转 → 补上「没有调用工具就视为最终回答并结束」的逻辑（<code>ToolCallAgent.think()</code> 中 <code>toolCallList.isEmpty()</code> → <code>setState(FINISHED)</code>）</li>
+</ul>
+<p class="diagram-title">排查与修复过程：</p>
+<pre class="mermaid">
+flowchart TD
+    A["现象：think 每次都异常"] --> B["排查：工具注册方式"] --> C["原因：注册方法用错，工具未传给模型"] --> D["修复：改注册方式"] --> E["新问题：模型不选工具、原地空转"] --> F["修复：未调用工具即视为最终回答并结束"] --> G["验证：能正常选工具完成任务"]
+    style C fill:#c0392b,color:#fff
+    style G fill:#1e8449,color:#fff
+</pre>
+
+<h2 id="s8">八、简历第 7 条：SSE 流式输出与 Nginx</h2>
+<div class="resume">
+<p><strong>简历原文：</strong>使用 SseEmitter + CompletableFuture 异步执行智能体任务并逐步推送执行过程，处理超时与完成回调；通过 Flux + ServerSentEvent 封装流式数据，解决纯文本 SSE 传输中换行符丢失问题；Nginx 反向代理针对 SSE 关闭缓冲。</p>
+</div>
+<div class="chain">
+<p class="label">代码链路</p>
+<pre class="code">① 智能体（SseEmitter + CompletableFuture）：
+AiController.doChatWithAntiFraudManus
+→ AntiFraudManus.runStream(message, recorder) → BaseAgent.runStream(userPrompt, onChunk)
+→ new SseEmitter(300000L)
+→ CompletableFuture.runAsync(() -&gt; {
+      state = RUNNING; 循环 step();
+      sendAndRecord(sseEmitter, result, onChunk);  // onChunk 记录会话 + sseEmitter.send
+      sseEmitter.complete() / completeWithError(e)
+  })
+→ sseEmitter.onTimeout(...) / onCompletion(...)  // 状态兜底 + cleanup
+Mock：AiController.runMockAntiFraudManusStream（SseEmitter(180000L) + CompletableFuture）
+
+② 知识顾问（Flux + ServerSentEvent）：
+AiController.doChatWithAntiFraudSSE（produces=TEXT_EVENT_STREAM_VALUE）
+→ AntiFraudApp.doChatByStream → chatClient.prompt().stream().content() → Flux&lt;String&gt;
+→ ChatHistoryService.recordStream（doOnSubscribe 存 user / doOnNext 累积 / doOnComplete / doOnError / doOnCancel 存 assistant）
+（RAG 流：doChatWithRagStream 同理，多 queryRewriter + QuestionAnswerAdvisor）
+AiController.doChatWithAntiFraudServerSentEvent
+→ Flux&lt;ServerSentEvent&lt;String&gt;&gt; = recordStream(...).map(chunk -&gt; ServerSentEvent.&lt;String&gt;builder().data(chunk).build())
+→ 换行由 ServerSentEvent 按 SSE 规范编码，不再丢失
+
+③ Nginx（anti-fraud-ai-agent-frontend/nginx.conf）：
+proxy_http_version 1.1; proxy_set_header Connection "";
+proxy_buffering off; proxy_cache off; chunked_transfer_encoding off;
+proxy_read_timeout 600s;</pre>
+<p class="diagram-title">两条流式链路与 Nginx：</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph AG["智能体：SseEmitter"]
+        A1["BaseAgent.runStream&lt;br/&gt;new SseEmitter(300000L)"] --> A2["CompletableFuture.runAsync&lt;br/&gt;循环 step()"]
+        A2 -->|"sendAndRecord"| A3["sseEmitter.send(每步结果)"]
+    end
+    subgraph ADV["知识顾问：Flux + ServerSentEvent"]
+        B1["ChatClient.stream().content()&lt;br/&gt;Flux 文本流"] --> B2["ChatHistoryService.recordStream"]
+        B2 --> B3["map → ServerSentEvent.data(chunk)&lt;br/&gt;框架按 SSE 规范编码"]
+    end
+    NG["Nginx：proxy_buffering off · HTTP/1.1&lt;br/&gt;proxy_read_timeout 600s"] -.-> A3
+    NG -.-> B3
+    style A2 fill:#1a5276,color:#fff
+    style B3 fill:#1a5276,color:#fff
+</pre>
+</div>
+
+<h3 id="q28">28. 为什么用 SSE，不用 WebSocket</h3>
+<p><span class="label">考察点</span>：通信方案选型。</p>
+<p><span class="label">关键词</span>：单向推送 · HTTP · 实现简单 · 浏览器原生支持 + 自动重连 · WebSocket 双向高频</p>
+<ul>
+  <li><strong>场景</strong>：对话只需要服务器向客户端单向推送</li>
+  <li><strong>SSE 优势</strong>：基于 HTTP、实现简单、浏览器原生支持并自动重连</li>
+  <li><strong>WebSocket</strong>：双向，适合聊天室、协同编辑等高频双向场景 → 这里没必要</li>
+</ul>
+<p class="diagram-title">协议选择：</p>
+<pre class="mermaid">
+flowchart LR
+    G{"通信方向"} -->|"服务端单向推送"| S["SSE&lt;br/&gt;HTTP · 简单 · 自动重连"]
+    G -->|"高频双向通信"| W["WebSocket&lt;br/&gt;聊天室 / 协同编辑"]
+    style S fill:#1a5276,color:#fff
+</pre>
+
+<h3 id="q29">29. 为什么 SseEmitter 要配合 CompletableFuture 异步执行</h3>
+<p><span class="label">考察点</span>：异步处理。</p>
+<p><span class="label">关键词</span>：长任务不占 Tomcat 线程 · 立即返回 SseEmitter · <code>CompletableFuture.runAsync</code> · 超时 + 回调清理</p>
+<ul>
+  <li><strong>原因</strong>：智能体任务可能执行几十秒，直接在请求线程跑会长期占用容器线程，并发一高拖垮服务</li>
+  <li><strong>做法</strong>：先创建 SseEmitter 立即返回，任务交给另一个线程执行，每一步结果通过 SseEmitter 推送给前端</li>
+  <li><strong>收尾</strong>：设置超时时间及超时 / 完成回调，保证连接结束时正确清理状态</li>
+</ul>
+<p class="diagram-title">异步流式推送：</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant B as 浏览器
+    participant T as Tomcat 请求线程
+    participant W as 异步线程
+    B->>T: GET /anti_fraud/manus/chat
+    T->>W: CompletableFuture.runAsync 提交任务
+    T-->>B: 立即返回 SseEmitter，连接保持
+    loop 智能体的每一步
+        W->>B: send("Step N: ...")
+    end
+    W-->>B: complete()
+    Note over T: 触发完成回调，清理智能体状态
+</pre>
+
+<h3 id="q30">30. 你提到解决了换行符丢失的问题，是怎么回事</h3>
+<p><span class="label">考察点</span>：对协议细节的掌握。</p>
+<p><span class="label">关键词</span>：SSE 换行 = 消息分界 · 纯文本流丢换行 · <code>ServerSentEvent</code> 封装 · 框架按协议编码</p>
+<ul>
+  <li><strong>问题</strong>：SSE 协议里换行是消息分界；直接返回纯文本流时，内容里的换行被当成消息分隔符 → 前端丢换行、markdown 列表错乱</li>
+  <li><strong>解决</strong>：用 ServerSentEvent 对象封装数据，由框架按协议规范编码，内容里的换行被正确处理</li>
+</ul>
+<p class="diagram-title">换行处理对比：</p>
+<pre class="mermaid">
+flowchart LR
+    A["模型输出含换行"] --> B["直接返回纯文本流&lt;br/&gt;换行被当成消息分隔符"] --> BAD["前端丢换行&lt;br/&gt;markdown 错乱"]
+    A --> C["用 ServerSentEvent 封装&lt;br/&gt;框架按 SSE 规范编码"] --> GOOD["换行正确保留"]
+    style C fill:#1a5276,color:#fff
+    style GOOD fill:#1e8449,color:#fff
+    style BAD fill:#c0392b,color:#fff
+</pre>
+
+<h3 id="q31">31. 用 Nginx 反向代理时，SSE 需要注意什么</h3>
+<p><span class="label">考察点</span>：部署经验。</p>
+<p><span class="label">关键词</span>：关闭代理缓冲 · HTTP/1.1 长连接 · 调大读超时</p>
+<ul>
+  <li><strong>关闭缓冲</strong>：Nginx 默认攒到一定大小再转发，流式会变成一大块一起出来</li>
+  <li><strong>长连接 + 超时</strong>：用 HTTP/1.1 长连接并调大读超时，否则长时间没数据的连接会被代理断开</li>
+  <li><strong>项目配置</strong>：<code>nginx.conf</code> 中 <code>proxy_buffering off</code>、<code>proxy_cache off</code>、<code>proxy_read_timeout 600s</code>、<code>proxy_http_version 1.1</code></li>
+</ul>
+<p class="diagram-title">请求链路与 Nginx 的位置：</p>
+<pre class="mermaid">
+flowchart LR
+    U["浏览器&lt;br/&gt;localhost:3000"] --> N["Nginx 反向代理"]
+    N -->|"页面请求"| F["前端静态文件"]
+    N -->|"/api/ 请求&lt;br/&gt;关闭缓冲、延长超时"| B["后端&lt;br/&gt;Spring Boot :8123"]
+    B -->|"SSE 逐步输出"| N
+    N -->|"实时转发"| U
+    style N fill:#1a5276,color:#fff
+</pre>
+
+<h2 id="s9">九、面试前必须准备的事</h2>
+<p>以下三处代码已经与简历表述对齐，但各有一步需要你自己完成，面试前请确认已经做过并能演示。</p>
+<ul>
+  <li><strong>Kryo 持久化记忆</strong>：<code>FileBasedChatMemoryRepository</code> 已经接入主流程。启动应用后在页面上进行一次对话，重启应用，用同一个会话 ID 接着提问，确认模型还记得上一轮内容；记忆文件保存在 <code>tmp/chat-memory</code> 目录下。</li>
+  <li><strong>MCP Server</strong>：<code>image-search-mcp-server</code> 模块的源码已经补全，启动类是 <code>ImageSearchMcpServerApplication</code>。演示前需要配置 Pixabay 图片搜索 Key：在 <code>image-search-mcp-server/src/main/resources/application.yml</code> 的 <code>pixabay.api-key</code> 中填写，或用环境变量 <code>PIXABAY_API_KEY</code> 注入；公开仓库中不要提交真实 Key。不要再使用 Pexels。线上主应用没有启用 MCP 客户端，被问到时如实说明：服务器内存只有 1GB，Stdio 方式需要额外启动一个进程，所以 MCP Server 作为独立服务在本地演示。</li>
+  <li><strong>向量模型</strong>：已经支持通过 <code>app.embedding=dashscope</code> 接入阿里云百炼的向量模型（默认 <code>text-embedding-v4</code>，1536 维），需要配置 <code>spring.ai.dashscope.api-key</code>。默认配置仍是 <code>mock</code>，使用本地哈希向量，只能做字面匹配。面试前建议申请一个百炼 Key，把开关切到 <code>dashscope</code> 并对比两者的检索效果。向量模型不可用或维度与向量表不一致时，应用会自动回退为哈希向量并打印告警，不会启动失败。</li>
+</ul>
+
+</div>
+</main>
+
+<script>
+(function () {
+  // 生成左侧目录：分组标题 + 各题标题
+  var toc = document.getElementById('toc');
+  function link(el, isSec) {
+    var a = document.createElement('a');
+    a.href = '#' + el.id;
+    a.textContent = el.textContent;
+    if (isSec) { a.className = 'sec'; }
+    return a;
+  }
+  document.querySelectorAll('.page h2').forEach(function (h2) {
+    toc.appendChild(link(h2, true));
+    var n = h2.nextElementSibling;
+    while (n && n.tagName !== 'H2') {
+      if (n.tagName === 'H3') { toc.appendChild(link(n, false)); }
+      n = n.nextElementSibling;
+    }
+  });
+
+  // 依次尝试多个 CDN 加载 Mermaid，全部失败则显示提示
+  var urls = [
+    'https://registry.npmmirror.com/mermaid/10.9.1/files/dist/mermaid.min.js',
+    'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',
+    'https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js'
+  ];
+  function fail() {
+    document.getElementById('warn').style.display = 'block';
+  }
+  function load(i) {
+    if (i >= urls.length) { fail(); return; }
+    var s = document.createElement('script');
+    s.src = urls[i];
+    s.onload = function () {
+      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+      mermaid.run().catch(fail);
+    };
+    s.onerror = function () { load(i + 1); };
+    document.head.appendChild(s);
+  }
+  load(0);
+})();
+</script>
+
+</body>
+</html>
