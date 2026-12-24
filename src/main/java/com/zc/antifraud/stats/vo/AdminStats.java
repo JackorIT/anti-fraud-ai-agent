@@ -16,6 +16,8 @@ import java.util.List;
  * @param totalMessages    累计消息数
  * @param todayMessages    今日消息数
  * @param last7DaysMessages 近 7 天消息数
+ * @param visitPageSizes    最近访问记录可选每页条数
+ * @param defaultVisitPageSize 最近访问记录默认每页条数
  */
 public record AdminStats(
         long totalVisits,
@@ -32,5 +34,6 @@ public record AdminStats(
         List<PageStat> topPages,
         List<DailyStat> dailyTrend,
         List<UserUsage> userUsages,
-        List<VisitRecord> recentVisits) {
+        List<Integer> visitPageSizes,
+        int defaultVisitPageSize) {
 }

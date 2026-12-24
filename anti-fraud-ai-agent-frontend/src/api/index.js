@@ -92,6 +92,8 @@ export const recordPageView = path => request.post('/stats/page-view', { path })
 
 export const fetchAdminStats = () => request.get('/admin/stats')
 
+export const fetchRecentVisits = params => request.get('/admin/stats/recent-visits', { params })
+
 // ==================== 历史会话 ====================
 
 export const listConversations = agentType => request.get('/chat/conversations', { params: { agentType } })
@@ -202,6 +204,7 @@ export default {
   fetchCurrentUser,
   recordPageView,
   fetchAdminStats,
+  fetchRecentVisits,
   listConversations,
   listConversationMessages,
   deleteConversation,

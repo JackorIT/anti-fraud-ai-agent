@@ -95,19 +95,35 @@
           <h2 class="section-title">最近访问记录</h2>
           <p class="hint">匿名访客只显示指纹前缀，系统不保存原始 IP。</p>
           <div class="table-scroll">
-            <table v-if="stats.recentVisits.length" class="detail-table">
+            <table v-if="recentVisits.length" class="detail-table">
               <thead>
                 <tr><th>访客</th><th>页面</th><th>时间</th></tr>
               </thead>
               <tbody>
-                <tr v-for="(item, index) in stats.recentVisits" :key="index">
+                <tr v-for="(item, index) in recentVisits" :key="`${item.visitorKey}-${item.visitedAt}-${item.pagePath}-${index}`">
                   <td>{{ displayVisitor(item) }}</td>
                   <td class="path-cell">{{ item.pagePath }}</td>
                   <td>{{ formatTime(item.visitedAt) }}</td>
                 </tr>
               </tbody>
             </table>
+            <p v-else-if="visitLoading" class="empty">加载中...</p>
             <p v-else class="empty">暂无访问记录</p>
+          </div>
+
+          <div v-if="visitTotal > 0" class="pagination">
+            <div class="pagination-info">共 {{ formatNumber(visitTotal) }} 条，第 {{ visitPage }} / {{ totalPages }} 页</div>
+            <div class="pagination-actions">
+              <label class="page-size-label">
+                每页
+                <select v-model.number="visitPageSize" :disabled="visitLoading" @change="changePageSize">
+                  <option v-for="size in visitPageSizes" :key="size" :value="size">{{ size }}</option>
+                </select>
+                条
+              </label>
+              <button class="page-button" :disabled="visitLoading || visitPage <= 1" @click="changePage(visitPage - 1)">上一页</button>
+              <button class="page-button" :disabled="visitLoading || visitPage >= totalPages" @click="changePage(visitPage + 1)">下一页</button>
+            </div>
           </div>
         </section>
       </template>
@@ -124,7 +140,7 @@ import { useHead } from '@vueuse/head'
 import AppFooter from '../components/AppFooter.vue'
 import UserMenu from '../components/UserMenu.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
-import { fetchAdminStats } from '../api'
+import { fetchAdminStats, fetchRecentVisits } from '../api'
 
 useHead({ title: '后台统计 - 反诈 AI 超级智能体平台' })
 
@@ -132,6 +148,17 @@ const router = useRouter()
 const stats = ref(null)
 const loading = ref(false)
 const error = ref('')
+const recentVisits = ref([])
+const visitPage = ref(1)
+const visitPageSize = ref(15)
+const visitTotal = ref(0)
+const visitLoading = ref(false)
+
+let visitConfigInitialized = false
+
+const totalPages = computed(() => Math.max(1, Math.ceil(visitTotal.value / visitPageSize.value)))
+
+const visitPageSizes = computed(() => stats.value?.visitPageSizes || [])
 
 const cards = computed(() => {
   const s = stats.value
@@ -170,15 +197,56 @@ const displayVisitor = item => item.username
   ? `${item.nickname || item.username}（@${item.username}）`
   : `匿名访客 ${item.visitorKey}`
 
+const loadRecentVisits = async () => {
+  visitLoading.value = true
+  try {
+    const data = await fetchRecentVisits({ page: visitPage.value, pageSize: visitPageSize.value })
+    recentVisits.value = data.records || []
+    visitTotal.value = data.total ?? 0
+    visitPage.value = data.page ?? 1
+    visitPageSize.value = data.pageSize ?? 15
+  } finally {
+    visitLoading.value = false
+  }
+}
+
 const load = async () => {
   loading.value = true
   error.value = ''
   try {
-    stats.value = await fetchAdminStats()
+    const data = await fetchAdminStats()
+    stats.value = data
+    if (!visitConfigInitialized && data.defaultVisitPageSize) {
+      visitPageSize.value = data.defaultVisitPageSize
+      visitPage.value = 1
+      visitConfigInitialized = true
+    }
+    await loadRecentVisits()
   } catch (e) {
     error.value = e.message || '加载统计数据失败'
   } finally {
     loading.value = false
+  }
+}
+
+const changePage = async page => {
+  if (page < 1 || page > totalPages.value || visitLoading.value) return
+  visitPage.value = page
+  error.value = ''
+  try {
+    await loadRecentVisits()
+  } catch (e) {
+    error.value = e.message || '加载访问记录失败'
+  }
+}
+
+const changePageSize = async () => {
+  visitPage.value = 1
+  error.value = ''
+  try {
+    await loadRecentVisits()
+  } catch (e) {
+    error.value = e.message || '加载访问记录失败'
   }
 }
 
@@ -454,6 +522,66 @@ onMounted(load)
   color: var(--text-faint);
   font-size: 12px;
   margin-top: 2px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pagination-info {
+  white-space: nowrap;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.page-size-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.page-size-label select {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  outline: none;
+}
+
+.page-button {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.page-button:hover:not(:disabled) {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.page-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .empty {

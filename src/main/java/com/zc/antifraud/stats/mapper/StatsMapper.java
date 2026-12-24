@@ -110,9 +110,11 @@ public interface StatsMapper {
     List<UserUsage> selectUserUsages();
 
     /**
-     * 查询最近 50 条页面访问记录，登录用户显示身份，匿名访客只显示指纹前缀
+     * 分页查询页面访问记录，按访问时间倒序，登录用户显示身份，匿名访客只显示指纹前缀
      *
-     * @return 最近访问记录列表
+     * @param offset 偏移量
+     * @param limit  每页条数
+     * @return 当前页访问记录列表
      */
-    List<VisitRecord> selectRecentVisits();
+    List<VisitRecord> selectRecentVisits(@Param("offset") int offset, @Param("limit") int limit);
 }

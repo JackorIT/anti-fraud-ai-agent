@@ -60,6 +60,11 @@ mybatis-plus:
 app:
   # 向量库：pgvector（默认，使用 PGvector 数据库）/ memory（内存向量库，无需数据库）
   vector-store: pgvector
+  stats:
+    # 最近访问记录分页可选的每页条数（逗号分隔，必须为正整数）
+    recent-visits-page-sizes: ${STATS_RECENT_VISITS_PAGE_SIZES:15,20,30,50,100}
+    # 默认每页条数，必须在 recent-visits-page-sizes 中
+    recent-visits-default-page-size: ${STATS_RECENT_VISITS_DEFAULT_PAGE_SIZE:15}
   wechat:
     # 是否启用微信扫码登录；未配置开放平台凭证时保持 false，前端不会显示入口
     enabled: ${WECHAT_ENABLED:false}

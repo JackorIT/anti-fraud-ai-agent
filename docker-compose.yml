@@ -43,6 +43,9 @@ services:
       WECHAT_APPID: ${WECHAT_APPID:-}
       WECHAT_SECRET: ${WECHAT_SECRET:-}
       WECHAT_REDIRECT_URI: ${WECHAT_REDIRECT_URI:-}
+      # 最近访问记录分页可选条数（逗号分隔）和默认条数
+      STATS_RECENT_VISITS_PAGE_SIZES: ${STATS_RECENT_VISITS_PAGE_SIZES:-15,20,30,50,100}
+      STATS_RECENT_VISITS_DEFAULT_PAGE_SIZE: ${STATS_RECENT_VISITS_DEFAULT_PAGE_SIZE:-15}
       # JVM 按容器内存上限计算堆大小，避免在 1GB 服务器上被 OOM 杀掉
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m
     mem_limit: 650m
