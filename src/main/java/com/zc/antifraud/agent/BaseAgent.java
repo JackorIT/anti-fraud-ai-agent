@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * 抽象基础代理类，用于管理代理状态和执行流程。
@@ -111,6 +112,18 @@ public abstract class BaseAgent {
      * @return 执行结果
      */
     public SseEmitter runStream(String userPrompt, Consumer<String> onChunk) {
+        return runStream(userPrompt, onChunk, UnaryOperator.identity());
+    }
+
+    /**
+     * 运行代理（流式输出），支持对每段输出做统一过滤（例如敏感信息脱敏）后再推送与记录
+     *
+     * @param userPrompt   用户提示词
+     * @param onChunk      每段输出的回调
+     * @param outputFilter 输出过滤器，用于在推送和记录前处理每段内容
+     * @return 执行结果
+     */
+    public SseEmitter runStream(String userPrompt, Consumer<String> onChunk, UnaryOperator<String> outputFilter) {
         // 创建一个超时时间较长的 SseEmitter
         SseEmitter sseEmitter = new SseEmitter(300000L); // 5 分钟超时
         // 使用线程异步处理，避免阻塞主线程
@@ -147,13 +160,13 @@ public abstract class BaseAgent {
                     String result = "Step " + stepNumber + ": " + stepResult;
                     results.add(result);
                     // 输出当前每一步的结果到 SSE
-                    sendAndRecord(sseEmitter, result, onChunk);
+                    sendAndRecord(sseEmitter, result, onChunk, outputFilter);
                 }
                 // 检查是否超出步骤限制
                 if (currentStep >= maxSteps) {
                     state = AgentState.FINISHED;
                     results.add("Terminated: Reached max steps (" + maxSteps + ")");
-                    sendAndRecord(sseEmitter, "执行结束：达到最大步骤（" + maxSteps + "）", onChunk);
+                    sendAndRecord(sseEmitter, "执行结束：达到最大步骤（" + maxSteps + "）", onChunk, outputFilter);
                 }
                 // 正常完成
                 sseEmitter.complete();
@@ -161,7 +174,7 @@ public abstract class BaseAgent {
                 state = AgentState.ERROR;
                 log.error("error executing agent", e);
                 try {
-                    sendAndRecord(sseEmitter, "执行错误：" + e.getMessage(), onChunk);
+                    sendAndRecord(sseEmitter, "执行错误：" + e.getMessage(), onChunk, outputFilter);
                     sseEmitter.complete();
                 } catch (IOException ex) {
                     sseEmitter.completeWithError(ex);
@@ -190,11 +203,13 @@ public abstract class BaseAgent {
     }
 
     /**
-     * 把一段内容交给记录回调，再推送到 SSE
+     * 对一段内容做过滤后，再交给记录回调并推送到 SSE
      */
-    private void sendAndRecord(SseEmitter sseEmitter, String content, Consumer<String> onChunk) throws IOException {
-        onChunk.accept(content);
-        sseEmitter.send(content);
+    private void sendAndRecord(SseEmitter sseEmitter, String content, Consumer<String> onChunk,
+                               UnaryOperator<String> outputFilter) throws IOException {
+        String filtered = outputFilter.apply(content);
+        onChunk.accept(filtered);
+        sseEmitter.send(filtered);
     }
 
     /**
