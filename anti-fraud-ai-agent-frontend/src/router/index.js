@@ -41,6 +41,24 @@ const routes = [
     }
   },
   {
+    path: '/terms',
+    name: 'Terms',
+    component: () => import('../views/LegalDoc.vue'),
+    meta: {
+      title: '用户协议 - 反诈 AI 超级智能体平台',
+      description: '反诈 AI 超级智能体平台用户协议'
+    }
+  },
+  {
+    path: '/privacy',
+    name: 'Privacy',
+    component: () => import('../views/LegalDoc.vue'),
+    meta: {
+      title: '隐私政策 - 反诈 AI 超级智能体平台',
+      description: '反诈 AI 超级智能体平台隐私政策'
+    }
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('../views/Admin.vue'),

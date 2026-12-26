@@ -6,17 +6,17 @@
           <h3>反诈 AI 超级智能体平台</h3>
         </div>
         <div class="footer-links">
-          <a href="#">《用户协议》</a>
-          <a href="#">《隐私政策》</a>
+          <router-link to="/terms">《用户协议》</router-link>
+          <router-link to="/privacy">《隐私政策》</router-link>
         </div>
       </div>
 
       <div class="footer-section">
         <h4>反诈资源</h4>
         <div class="footer-links">
-          <a href="https://www.96110.cn" target="_blank">国家反诈中心</a>
-          <a href="#">96110 反诈专线</a>
-          <a href="#">防骗指南</a>
+          <a href="https://fzapph5.gjfzpt.cn/QRCode/" target="_blank" rel="noopener noreferrer">国家反诈中心</a>
+          <a href="https://www.mps.gov.cn/n2256342/n6594994/c9081538/content.html" target="_blank" rel="noopener noreferrer">96110 反诈专线</a>
+          <a href="https://www.mps.gov.cn/n9182276/c9257177/content.html" target="_blank" rel="noopener noreferrer">防骗指南</a>
         </div>
       </div>
     </div>
